@@ -1,0 +1,116 @@
+# YATRIQ --- Machine Learning Approach
+
+## 1. First ML objective
+
+Predict a train service's delay at a future station on one selected
+Mumbai suburban corridor.
+
+Do not begin with a complex deep-learning model. First prove that the
+available data supports a meaningful prediction task.
+
+## 2. Target definition
+
+For a target station event:
+
+`target_delay_minutes = actual_arrival_time - scheduled_arrival_time`
+
+The target must be computed from verified actual and scheduled
+observations matched to the correct timetable version. Define how early
+arrivals, cancellations, missing events, and midnight crossings are
+handled.
+
+## 3. Baselines
+
+Evaluate simple baselines before advanced models: 1. Zero-delay baseline
+(scheduled arrival). 2. Historical mean delay for a comparable
+station/time bucket. 3. Historical median delay for a comparable
+station/time bucket. 4. Previous-station delay carry-forward, only if
+that observation is available at prediction time.
+
+A complex model that cannot beat a sensible baseline has not
+demonstrated value.
+
+## 4. Candidate models
+
+Start with: - Linear Regression or Ridge Regression. - Random Forest
+Regressor. - Gradient boosting regressor (for example,
+HistGradientBoostingRegressor).
+
+Choose models based on dataset size and quality. Avoid deep learning
+unless the amount and structure of valid data justify it.
+
+## 5. Candidate features
+
+Potential features, subject to source availability: - Station sequence
+index. - Direction. - Scheduled time of day. - Day of week. - Month or
+season. - Scheduled running time from origin / previous station. -
+Scheduled dwell time. - Delay observed at a previous station. -
+Historical delay statistics computed from past records only. - Weather
+context, only with valid time/location alignment.
+
+Do not assume platform, block occupancy, signalling, rake circulation,
+or train GPS data exists. Those are operational inputs that may be
+unavailable.
+
+## 6. Train/test strategy
+
+Prefer chronological evaluation: - Earlier period: training. - Later
+period: validation. - Most recent held-out period: final test.
+
+If the same train run generates multiple station records, group records
+carefully so leakage between train and test is prevented. Fit
+preprocessing steps only on training data.
+
+## 7. Metrics
+
+Report: - MAE in minutes (primary). - RMSE in minutes (penalises large
+errors). - Median absolute error. - Mean signed error (bias). - Error
+distribution and prediction coverage.
+
+Break down performance by station, direction, time-of-day, and delay
+band when sample size supports it. Include sample counts so small groups
+are not over-interpreted.
+
+## 8. Uncertainty and abstention
+
+A prediction should not be shown when required inputs are missing,
+outside the model's training coverage, or too stale. In later
+iterations, provide prediction intervals or uncertainty bands if they
+can be calibrated and validated.
+
+Never display false precision such as `08:42:17` when the model's
+uncertainty is several minutes.
+
+## 9. Model artefact and reproducibility
+
+For each model version, save: - Model file. - Feature names and expected
+types. - Training dataset version. - Training date. - Code / commit
+version. - Validation and test metrics. - Known limitations. - Supported
+corridor and date range.
+
+The inference service must reject incompatible feature payloads rather
+than silently reordering or guessing fields.
+
+## 10. Delay propagation --- later phase
+
+Only attempt propagation analysis after the basic delay target is
+validated. A credible propagation model needs suitable temporal and
+service-interaction data. Correlation between two delayed trains is not
+proof that one caused the other.
+
+Initially describe associations and simulated scenarios, not causal
+claims.
+
+## 11. Optimisation --- later phase
+
+Optimisation is not simply sorting trains by predicted delay. A
+realistic railway model may need: - Track and direction topology. -
+Headway and separation constraints. - Platform and route conflicts. -
+Dwell and running-time constraints. - Service priorities. -
+Rolling-stock / rake circulation. - Maintenance blocks and operational
+restrictions.
+
+These constraints may not be available in public data. Therefore, any
+initial optimisation must be a transparent toy or corridor simulation
+with explicitly stated assumptions. It must not be represented as an
+operationally valid railway schedule.
