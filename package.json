@@ -6,7 +6,13 @@
     "dev:frontend": "npm run dev --workspace frontend",
     "dev:backend": "npm run dev --workspace backend",
     "build": "npm run build --workspace frontend",
+    "test": "npm run test --workspace backend",
+    "test:python": "python -m pytest pipeline ml-service",
     "data:synthetic": "python -m pipeline.synthetic",
-    "data:build": "python -m pipeline.build_release"
+    "data:build": "python -m pipeline.build_release",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run db:migrate --workspace backend",
+    "db:seed": "npm run db:seed --workspace backend"
   }
 }

@@ -64,15 +64,18 @@ Keep training and evaluation as separate offline jobs.
 Initial model scope: estimate delay at a target station/section for a
 train run, using only features that are available at prediction time.
 
-### 3.4 Database --- PostgreSQL + PostGIS
+### 3.4 Database --- PostgreSQL
 
 Responsibilities: - Store station and route metadata. - Store timetable
 versions. - Store observed train-running events when a credible source
 exists. - Store cleaned feature records and prediction outputs. -
 Support geographic queries for stations and route segments.
 
-PostGIS is useful for station/route geography, but it does not replace
-railway topology or operational constraints.
+The PostgreSQL schema is implemented in `database/migrations/`. The API can
+read either a versioned processed release file (default, no infrastructure) or
+the seeded database (`DATA_SOURCE=postgres`). PostGIS is deferred until a
+station-geography query is actually implemented; it does not replace railway
+topology or operational constraints.
 
 ### 3.5 Data ingestion and processing
 
@@ -209,8 +212,13 @@ redistribution rights.
   FastAPI for ML                      Isolates Python model dependencies
                                       and inference
 
+  File release + PostgreSQL           Lets the demo run with no
+                                      infrastructure while keeping the
+                                      versioned schema as the production
+                                      path
+
   PostgreSQL/PostGIS                  Relational integrity plus spatial
-                                      queries
+                                      queries; PostGIS added when used
 
   Offline model training              Avoids unpredictable training
                                       during user requests
