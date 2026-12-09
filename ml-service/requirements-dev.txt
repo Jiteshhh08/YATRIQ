@@ -1,0 +1,4 @@
+# Development-only dependencies for the YATRIQ ML service.
+# Runtime dependencies live in requirements.txt / requirements.lock.
+pytest>=8,<10
+httpx>=0.27,<1
