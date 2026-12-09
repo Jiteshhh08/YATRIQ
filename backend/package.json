@@ -8,6 +8,6 @@
     "start": "node src/server.js"
   },
   "dependencies": {
-    "express": "latest"
+    "express": "5.3.0"
   }
 }

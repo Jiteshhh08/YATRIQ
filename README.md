@@ -4,12 +4,12 @@ YATRIQ is a research prototype for railway delay intelligence on Mumbai suburban
 
 ## Repository status
 
-This repository currently contains a minimal application scaffold. It does not include an approved railway dataset, a trained model, live train data, or a production database schema. The ML service reports not-ready until validated data and a model are provided.
+This repository currently contains a minimal application scaffold. It does not include an approved railway dataset, a trained model, live train data, or a production database schema. The ML service reports not-ready until validated data and a model are provided. See the [Phase 0 dataset feasibility audit](PHASE_0_AUDIT.md) for reviewed source evidence and the current prediction go/no-go decision.
 
 ## Requirements
 
 - Node.js and npm
-- Python 3.10 or newer with pip
+- Python 3.11 or newer with pip
 - PostgreSQL is not required to run the scaffold; database migrations and seeds are empty structures
 
 ## Install JavaScript dependencies
@@ -17,7 +17,7 @@ This repository currently contains a minimal application scaffold. It does not i
 From the repository root:
 
 ```sh
-npm install
+npm ci
 ```
 
 ## Run the frontend
@@ -49,7 +49,7 @@ python -m venv ml-service/.venv
 Activate the environment (`ml-service\.venv\Scripts\Activate.ps1` in PowerShell, or `source ml-service/.venv/bin/activate` in POSIX shells), then run:
 
 ```sh
-python -m pip install -r ml-service/requirements.txt
+python -m pip install --require-hashes -r ml-service/requirements.lock
 python -m uvicorn app.main:app --app-dir ml-service --reload --port 8000
 ```
 

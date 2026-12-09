@@ -8,6 +8,16 @@ observations is found and validated.
 
 ## Phase 0 --- Feasibility and data audit
 
+**Current decision (2026-12-09): NO-GO for supervised Mumbai suburban
+delay prediction.** The source and published-metadata audit found no
+dataset with verified, permitted actual-running Mumbai local records
+matched to a timetable version. The Phase 0 exit condition is met through
+the documented fallback decision: proceed only with scheduled-data
+descriptive analysis until a candidate passes record-level validation.
+See [`PHASE_0_AUDIT.md`](PHASE_0_AUDIT.md). This decision does not mean
+that no such data exists; it means none has been verified for this
+project.
+
 -   [ ] Select one initial corridor based on dataset coverage.
 -   [ ] Inspect candidate dataset sources and terms.
 -   [ ] Confirm whether any source contains actual arrival/departure

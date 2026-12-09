@@ -5,7 +5,7 @@ app = FastAPI(title="YATRIQ ML Service")
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "yat riq-ml-service"}
+    return {"status": "ok", "service": "yatriq-ml-service"}
 
 
 @app.get("/ready")
