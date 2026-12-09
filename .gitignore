@@ -15,3 +15,5 @@ data/raw/*
 data/processed/*
 !data/processed/README.md
 !data/processed/.gitkeep
+!data/processed/timetable_release.json
+!data/processed/data_quality_report.json

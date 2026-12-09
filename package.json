@@ -5,6 +5,8 @@
   "scripts": {
     "dev:frontend": "npm run dev --workspace frontend",
     "dev:backend": "npm run dev --workspace backend",
-    "build": "npm run build --workspace frontend"
+    "build": "npm run build --workspace frontend",
+    "data:synthetic": "python -m pipeline.synthetic",
+    "data:build": "python -m pipeline.build_release"
   }
 }
