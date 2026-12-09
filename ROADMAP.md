@@ -36,14 +36,16 @@ descriptive/simulation work.
 -   [x] Import timetable and station metadata.
 -   [ ] Import observed events if valid data is available.
 -   [x] Implement cleaning and validation scripts.
--   [ ] Create PostgreSQL schema and migrations.
+-   [x] Create PostgreSQL schema and migrations.
 -   [x] Generate reproducible processed datasets.
 
 **Exit condition:** a repeatable pipeline and traceable dataset version.
 
 **Progress note:** identifiers, validation, and reproducible releases are
 implemented for the labelled synthetic fixture; no observed events exist. The
-PostgreSQL schema is delivered in Phase 5.
+PostgreSQL schema and seed/loader are delivered in `database/migrations/` and
+`backend/scripts/`, with integration tests that run when `TEST_DATABASE_URL` is
+set.
 
 ## Phase 2 --- Analytics baseline
 
@@ -78,15 +80,23 @@ or a clear report explains why it does not.
 
 ## Phase 4 --- Web application
 
--   [ ] Build React application shell.
--   [ ] Add corridor/station views.
+-   [x] Build React application shell.
+-   [x] Add corridor/station views.
 -   [ ] Add historical analytics dashboard.
--   [ ] Connect frontend to Express API.
+-   [x] Connect frontend to Express API.
 -   [ ] Add prediction display only after validation.
--   [ ] Label all data as scheduled, observed, or predicted.
+-   [x] Label all data as scheduled, observed, or predicted.
 
 **Exit condition:** users can inspect supported data and understand its
 limitations.
+
+**Progress note:** the React dashboard in `frontend/` renders release
+provenance, the synthetic/scheduled banner, corridor and station order, planned
+departures, paginated services with scheduled events, and explicit
+"not available" states for delay analytics and predictions. The historical
+delay dashboard and any real prediction display stay blocked until observed
+labels and an evaluated model exist; the prediction tab only reports why it is
+unavailable.
 
 ## Phase 5 --- Advanced analysis
 
