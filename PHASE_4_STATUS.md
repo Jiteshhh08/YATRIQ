@@ -53,8 +53,31 @@ The ML service's `/predict` endpoint also returns HTTP 503 with
 | Metrics and error distributions reported | Not attempted |
 | Limitations documented | Yes, in the release and this report |
 
-## What would unblock Phase 4
+## Record-level audit of the strongest candidate (2026-12-10)
 
+The Phase 0 audit flagged the Hugging Face Indian Railways delays dataset
+(`pjay-in/indian-railways-delays`, CC BY 4.0 in its metadata) as the strongest
+lead. A read-only local sample was inspected on 2026-12-10; no dataset file was
+committed to this repository.
+
+- **Files inspected:** `data/2026/10/2026-10-10.parquet` (67,126 rows, 1,398
+  trains, 3,000 station codes) and
+  `2025-02-08_2026-02-07/2025/02/2025-02-08.parquet` (33,038 rows).
+- **Schema:** train number/name, category, start date, station code, scheduled
+  and actual arrival/departure, reported flags, delay minutes, run quality.
+- **Result:** no Mumbai suburban local runs. Zero train numbers begin with `9`
+  (the suburban numbering range) in either sample, and Churchgate (`CCG`) has
+  zero rows. The Andheri (`ADH`) rows are long-distance services such as Flying
+  Rani; BVI/DDR/VR/KYN rows are long-distance stops.
+- **2025 partition:** the only train names containing "LOCAL" are LGL–KNJ
+  services in West Bengal, not Mumbai.
+
+Conclusion: this source cannot supply Mumbai suburban delay labels. It remains
+a methodological reference only, not Phase 4 training data. Underlying NTES
+redistribution permission also remains unresolved. Phase 4 stays blocked until
+a first-party or authorised Mumbai observation source is supplied.
+
+## What would unblock Phase 4
 1. An authorised dataset with actual arrival/departure observations for at
    least one Mumbai suburban corridor.
 2. Documented publisher, licence, commercial-use status, retrieval date,
