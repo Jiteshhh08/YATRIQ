@@ -10,6 +10,9 @@ restricted source can be committed accidentally.
   generated from the synthetic fixture and contains no real records.
 - `synthetic/`: deterministic fixtures for testing and UI development. Every
   row is labelled `synthetic_scheduled`.
+- `observations/`: field-collected actual-running data. Ignored by Git until
+  provenance and redistribution terms are confirmed. See
+  [`../OBSERVATION_PROTOCOL.md`](../OBSERVATION_PROTOCOL.md).
 
 ## Dataset inventory
 
@@ -38,6 +41,32 @@ Checksum / version:  recorded in the released quality report
 No real or third-party dataset has been approved for this repository. See
 [`../PHASE_0_AUDIT.md`](../PHASE_0_AUDIT.md) for the source review and the
 current NO-GO decision for supervised delay prediction.
+
+### Field-collected Western Line observations
+
+```text
+Dataset name:        YATRIQ field observations (not yet collected)
+Publisher / owner:   The observer, under the labels in source_id/observed_by
+Source URL:          none; direct observation from public station areas
+Retrieved on:        n/a; collection protocol dated 2026-12-10
+Licence / terms:     To be recorded before the file is committed or shared.
+Commercial-use:      To be recorded.
+Geographic coverage: Churchgate–Andheri, Western Line, Mumbai
+Date coverage:       Planned: at least 10 service dates
+Rows / files:        Planned: at least 1,000 labelled station events
+Important columns:   data_type, service_date, direction, station_id,
+                     scheduled_arrival, scheduled_departure, actual_arrival,
+                     actual_departure, run_status, source_id, observed_by
+Actual or scheduled: observed
+Known limitations:   Spot observations at selected stations; not a complete
+                     train log and not an operator feed.
+Transformation:      pipeline/ingest_observations.py
+Checksum / version:  recorded in the generated quality report
+```
+
+The observation template and its validator exist; the data itself does not.
+Until observations are collected and matched to a verified timetable, the
+release keeps `observedEventCount: 0`.
 
 ## Rebuilding the data release
 

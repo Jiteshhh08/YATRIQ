@@ -17,3 +17,6 @@ data/processed/*
 !data/processed/.gitkeep
 !data/processed/timetable_release.json
 !data/processed/data_quality_report.json
+data/observations/*
+!data/observations/README.md
+!data/observations/observation_template.csv

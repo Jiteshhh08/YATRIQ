@@ -104,6 +104,20 @@ committed demo release. Never place a real timetable in the repository without a
 documented publisher, licence, redistribution terms, coverage period, and
 schema.
 
+### Observations (needed for Phase 4)
+
+Actual-running observations are not in the repository yet. To collect them,
+follow [`OBSERVATION_PROTOCOL.md`](OBSERVATION_PROTOCOL.md), then validate:
+
+```powershell
+ml-service\.venv\Scripts\python.exe -m pipeline.ingest_observations `
+  --input data/observations/western-line-2026-12-14-dadar.csv
+```
+
+Add `--timetable data/processed/timetable_release.json` to resolve
+`service_id`. The committed release is synthetic, so matching is refused by
+design. Observation files are Git-ignored until their terms are documented.
+
 ## Checks
 
 ```sh

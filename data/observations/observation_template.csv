@@ -1,0 +1,1 @@
+data_type,service_id,service_date,direction,station_id,station_name,station_sequence,scheduled_arrival,scheduled_departure,actual_arrival,actual_departure,arrival_reported,departure_reported,run_status,source_id,observed_by,notes

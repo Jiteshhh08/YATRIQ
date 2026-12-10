@@ -78,6 +78,12 @@ scheduled or synthetic rows as targets. See
 **Exit condition:** candidate model demonstrably improves on a baseline,
 or a clear report explains why it does not.
 
+**Progress note (2026-12-10):** first-party observation collection is prepared
+but not started. `OBSERVATION_PROTOCOL.md`, the CSV template in
+`data/observations/`, and `pipeline/ingest_observations.py` allow field data to
+be validated and matched to a verified timetable; no observation rows exist
+yet and no model has been trained.
+
 ## Phase 4 --- Web application
 
 -   [x] Build React application shell.

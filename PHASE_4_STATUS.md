@@ -88,5 +88,23 @@ a first-party or authorised Mumbai observation source is supplied.
 5. A reviewed target definition and prediction cut-off, followed by baseline
    evaluation before any ML model is trained.
 
+## Collection path prepared on 2026-12-10
+
+Route A (first-party observation) now has tooling, but no data:
+
+- `OBSERVATION_PROTOCOL.md` defines where to stand, what to record, clock
+  discipline, the session plan, safety rules, and what not to do.
+- `data/observations/observation_template.csv` is the exact CSV header.
+- `pipeline/observations.py` validates observations and matches them to a
+  **verified, non-synthetic** timetable release, filling `service_id` and
+  `station_sequence`. It refuses a synthetic timetable.
+- `pipeline/ingest_observations.py` is the CLI that writes the quality report.
+- `pipeline/tests/test_observations.py` covers the validator and matcher.
+
+Targets are recorded in `pipeline/observations.py` as `TRAINING_TARGETS`:
+1,000 labelled events, 10 service dates, and 2 stations. Reaching them is a
+reporting threshold, not proof of model quality; the readiness gate in
+`ml-service/app/training.py` remains the final check.
+
 Until then, the project remains a scheduled-data descriptive prototype. No
 accuracy, delay, or live-status claim may be made.
