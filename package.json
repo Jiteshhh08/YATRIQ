@@ -10,6 +10,7 @@
     "test:python": "python -m pytest pipeline ml-service",
     "data:synthetic": "python -m pipeline.synthetic",
     "data:build": "python -m pipeline.build_release",
+    "data:wr": "python -m pipeline.build_wr_release",
     "db:up": "docker compose up -d db",
     "db:down": "docker compose down",
     "db:migrate": "npm run db:migrate --workspace backend",

@@ -10,10 +10,15 @@ actual observation or as a label for a real delay model.
 - **Prediction: blocked.** No validated actual-running observations exist, so no
   delay model has been trained. The API returns HTTP `503` for prediction
   requests, and the ML service reports `not_ready`.
-- **Current release:** a clearly labelled **synthetic scheduled** Western Line
-  fixture (Churchgate to Andheri, station names only). It contains 16 stations,
-  248 services, and 3,968 scheduled events for one service date
+- **Current default release:** a clearly labelled **synthetic scheduled** Western
+  Line fixture (Churchgate to Andheri, station names only). It contains 16
+  stations, 248 services, and 3,968 scheduled events for one service date
   (`2026-12-14`). It is generated, not a railway timetable.
+- **Optional local release:** a real **scheduled** Western Line timetable
+  (Churchgate–Virar, 29 stations, 1,246 services, 19,962 events) can be built
+  from the official Western Railway PTT 78 PDFs. It stays Git-ignored because
+  the publisher has no explicit redistribution licence. Point the API at it with
+  `DATA_RELEASE_PATH`; the contract is unchanged.
 - **Implemented:** data pipeline, processed release, Express API over a file
   release or PostgreSQL, FastAPI ML contract, and a React dashboard that
   distinguishes scheduled, observed, and predicted information and shows why
@@ -30,12 +35,14 @@ See [`PHASE_0_AUDIT.md`](PHASE_0_AUDIT.md) for the dataset go/no-go decision,
 | Dashboard | React + Vite (JavaScript) | `frontend/` |
 | Application API | Node.js + Express | `backend/` |
 | ML service | Python + FastAPI | `ml-service/` |
-| Data pipeline | Python + pandas | `pipeline/` |
+| Data pipeline | Python 3 (standard library; `pdfplumber` for the optional PTT import) | `pipeline/` |
 | Database | PostgreSQL 16 | `database/migrations/` |
 
 The API reads `data/processed/timetable_release.json` by default. Set
-`DATA_SOURCE=postgres` to serve the same contract from a seeded database. Both
-backends must stay behaviourally identical.
+`DATA_RELEASE_PATH` to load a different processed release (for example the real
+scheduled release described below), or `DATA_SOURCE=postgres` to serve the same
+contract from a seeded database. Both backends must stay behaviourally
+identical.
 
 ## Requirements
 
@@ -54,7 +61,9 @@ python -m venv ml-service/.venv
 ml-service\.venv\Scripts\python.exe -m pip install -r ml-service/requirements.txt -r ml-service/requirements-dev.txt
 ```
 
-`requirements-dev.txt` adds pytest and httpx for the ML/pipeline checks; runtime-only installs can skip it.
+`requirements-dev.txt` adds pytest, httpx, and `pdfplumber` (used only by the
+optional PTT importer) for the ML/pipeline checks; runtime-only installs can
+skip it.
 
 ## Run
 
@@ -103,6 +112,29 @@ Generated/processed data is reproducible and ignored by Git except for the
 committed demo release. Never place a real timetable in the repository without a
 documented publisher, licence, redistribution terms, coverage period, and
 schema.
+
+### Real Western Line timetable (local, Git-ignored)
+
+The optional importer parses the official Western Railway Mumbai Suburban
+Pocket Time Table 78 (w.e.f. 2026-05-01) into the same release contract:
+
+```sh
+python -m pipeline.build_wr_release
+```
+
+It reads `data/raw/wr-ptt-78/ptt78-{dn,up}-2026-05-01.pdf` and writes
+`data/processed/wr_timetable_release.json`, `wr_data_quality_report.json`, and
+`wr_parse_report.json`. The source PDFs and derived files are Git-ignored
+because the publisher carries no explicit reuse licence; see
+[`data/README.md`](data/README.md) for provenance and assumptions. To serve it:
+
+```powershell
+$env:DATA_RELEASE_PATH = 'data/processed/wr_timetable_release.json'
+npm run dev:backend
+```
+
+The release remains `dataType: scheduled`: it has no actual running
+observations, and the prediction endpoints still return `503`.
 
 ### Observations (needed for Phase 4)
 

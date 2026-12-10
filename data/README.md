@@ -7,7 +7,8 @@ restricted source can be committed accidentally.
 - `raw/`: immutable source files, only when their licence permits local
   storage. Never edit files here by hand.
 - `processed/`: reproducible outputs of `pipeline/`. The committed release is
-  generated from the synthetic fixture and contains no real records.
+  generated from the synthetic fixture and contains no real records. The real
+  Western Line release is generated locally and stays Git-ignored.
 - `synthetic/`: deterministic fixtures for testing and UI development. Every
   row is labelled `synthetic_scheduled`.
 - `observations/`: field-collected actual-running data. Ignored by Git until
@@ -38,9 +39,47 @@ Transformation:      pipeline/build_release.py
 Checksum / version:  recorded in the released quality report
 ```
 
-No real or third-party dataset has been approved for this repository. See
-[`../PHASE_0_AUDIT.md`](../PHASE_0_AUDIT.md) for the source review and the
-current NO-GO decision for supervised delay prediction.
+No real or third-party dataset has been approved for training or
+redistribution. See [`../PHASE_0_AUDIT.md`](../PHASE_0_AUDIT.md) for the source
+review and the current NO-GO decision for supervised delay prediction.
+
+### Western Railway PTT 78 scheduled timetable (local only)
+
+```text
+Dataset name:        Western Railway Mumbai Suburban Pocket Time Table 78
+Publisher / owner:   Western Railway, Ministry of Railways, Government of India
+Source URL:          https://wr.indianrailways.gov.in/offerings/custom/Mumbai%20Suburban/preview/523
+Source files:        ptt78-dn-2026-05-01.pdf (45 pages)
+                     ptt78-up-2026-05-01.pdf (50 pages)
+Retrieved on:        2026-12-10
+Licence / terms:     No explicit reuse or redistribution licence was found on
+                     the publisher's website.
+Commercial-use:      Not confirmed; treat as restricted.
+Geographic coverage: Churchgate–Virar, Western Line, Mumbai suburban network
+                     (29 stations). Central and Harbour lines are out of scope.
+Date coverage:       Timetable effective 2026-05-01; parsed against one
+                     representative service date, 2026-12-14.
+Rows / files:        19,962 scheduled station events; 1,246 services
+                     (631 down, 615 up); 29 stations.
+Important columns:   source_id, timetable_version, route_id, direction,
+                     service_id, station_id, station_sequence,
+                     scheduled_arrival, scheduled_departure, data_type
+Actual or scheduled: scheduled
+Known limitations:   The PTT prints one time per station, so arrival and
+                     departure are both recorded at that minute. Day-specific
+                     notes (for example NOT ON SUN) are not modelled. Services
+                     whose printed endpoint is outside Churchgate–Virar and
+                     services whose column cannot be parsed unambiguously are
+                     excluded rather than guessed.
+Transformation:      pipeline/build_wr_release.py (parser: pipeline/wr_ptt.py)
+Checksum / version:  recorded in data/processed/wr_data_quality_report.json
+Storage:             source PDFs in data/raw/wr-ptt-78/, derived files in
+                     data/processed/wr_*.json; all Git-ignored.
+```
+
+The derived release is a schedule reference only. It is not an observation of
+actual running, it does not support delay labels, and it must not be
+redistributed or committed while the publisher's terms remain unclear.
 
 ### Field-collected Western Line observations
 
@@ -82,9 +121,26 @@ validates it and writes `processed/timetable_release.json` plus
 `processed/data_quality_report.json`. A validation error stops the build and
 no release is written.
 
+To rebuild the local real scheduled release instead:
+
+```sh
+python -m pipeline.build_wr_release
+```
+
+This writes `processed/wr_timetable_release.json`,
+`processed/wr_data_quality_report.json`, and `processed/wr_parse_report.json`.
+The parse report lists every excluded train column with its reason and every
+validation warning, so exclusions can be reviewed rather than hidden. The
+release is not written if validation fails.
+
 ## Adding a real timetable
 
 Do not copy a real timetable into this repository until its publisher,
 licence, redistribution terms, coverage, and date range are documented here.
 The importer accepts the column schema in `pipeline/schema.py` and rejects any
 row whose `data_type` is observed, actual, predicted, or simulated.
+
+The Western Railway PTT release above is processed locally under that rule. Its
+source PDFs and derived JSON are ignored by Git; only the parser and build
+command are committed. A future source may be committed only after its
+redistribution terms are confirmed.

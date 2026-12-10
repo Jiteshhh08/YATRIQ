@@ -1,9 +1,11 @@
 # YATRIQ --- API Specification
 
-**Status:** implemented by the Express API in `backend/`. The current data
-release is the labelled **synthetic scheduled** Western Line fixture. There are
-no observed events and no model, so delay analytics are empty and predictions
-return `503`.
+**Status:** implemented by the Express API in `backend/`. The committed default
+release is the labelled **synthetic scheduled** Western Line fixture. A real
+**scheduled** Western Line release can be loaded locally with
+`DATA_RELEASE_PATH`; it uses the same contract and is still not observed data.
+There are no observed events and no model, so delay analytics are empty and
+predictions return `503`.
 
 All routes are prefixed with `/api/v1` unless stated otherwise. JSON only.
 Timestamps are ISO 8601 with an explicit offset; railway display time is

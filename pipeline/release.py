@@ -109,7 +109,56 @@ def _headway_stats(departures: list[datetime]) -> dict | None:
     }
 
 
-def _build_quality(validation: ValidationResult, services: list[dict], checksum: str, generated_at: datetime) -> dict:
+def _ordered_station_ids(services: list[dict]) -> list[str]:
+    """Topologically order stations across mixed stopping patterns.
+
+    Real timetables contain express and short-turn services, so no single
+    service necessarily visits every station. Each service contributes directed
+    edges between consecutive stops; a stable topological sort recovers the
+    shared line order.
+    """
+    nodes: set[str] = set()
+    edges: dict[str, set[str]] = defaultdict(set)
+    for service in services:
+        ids = [event["stationId"] for event in service["events"]]
+        nodes.update(ids)
+        for earlier, later in zip(ids, ids[1:]):
+            if earlier != later:
+                edges[earlier].add(later)
+
+    indegree = {node: 0 for node in nodes}
+    for targets in edges.values():
+        for target in targets:
+            indegree[target] += 1
+
+    ready = sorted(node for node, degree in indegree.items() if degree == 0)
+    order: list[str] = []
+    while ready:
+        node = ready.pop(0)
+        order.append(node)
+        for target in sorted(edges[node]):
+            indegree[target] -= 1
+            if indegree[target] == 0:
+                ready.append(target)
+                ready.sort()
+
+    if len(order) == len(nodes):
+        return order
+
+    # Defensive fallback: longest pattern, then any unplaced stations by name.
+    longest = max(services, key=lambda service: len(service["events"]), default=None)
+    ordered = [event["stationId"] for event in longest["events"]] if longest else []
+    ordered.extend(sorted(nodes - set(ordered)))
+    return ordered
+
+
+def _build_quality(
+    validation: ValidationResult,
+    services: list[dict],
+    checksum: str,
+    generated_at: datetime,
+    headway_station_ids: Mapping[str, str] | None = None,
+) -> dict:
     records = validation.records
     by_direction: dict[str, list[dict]] = defaultdict(list)
     for service in services:
@@ -117,12 +166,27 @@ def _build_quality(validation: ValidationResult, services: list[dict], checksum:
 
     direction_quality = {}
     departures_by_hour: dict[str, dict[str, int]] = {}
+    headway_station_ids = headway_station_ids or {}
     for direction, direction_services in sorted(by_direction.items()):
-        departures = [
+        service_departures = [
             datetime.fromisoformat(service["firstDeparture"])
             for service in direction_services
             if service["firstDeparture"]
         ]
+        reference_station = headway_station_ids.get(direction)
+        headway_departures: list[datetime] = []
+        if reference_station:
+            headway_departures = [
+                datetime.fromisoformat(event["scheduledDeparture"])
+                for service in direction_services
+                for event in service["events"]
+                if event["scheduledDeparture"] and event["stationId"] == reference_station
+            ]
+        if not headway_departures:
+            # Fall back to service origins when no reference station is set or
+            # when it has no scheduled departures in this release.
+            reference_station = None
+            headway_departures = service_departures
         arrivals = [
             datetime.fromisoformat(service["lastArrival"])
             for service in direction_services
@@ -130,11 +194,14 @@ def _build_quality(validation: ValidationResult, services: list[dict], checksum:
         ]
         direction_quality[direction] = {
             "serviceCount": len(direction_services),
-            "firstDeparture": format_datetime(min(departures)) if departures else None,
+            "firstDeparture": format_datetime(min(service_departures)) if service_departures else None,
             "lastArrival": format_datetime(max(arrivals)) if arrivals else None,
-            "headwayMinutes": _headway_stats(departures),
+            "headwayReferenceStationId": reference_station,
+            "headwayMinutes": _headway_stats(headway_departures),
         }
-        hour_counts: Counter = Counter(departure.strftime("%H") for departure in departures)
+        hour_counts: Counter = Counter(
+            departure.strftime("%H") for departure in service_departures
+        )
         departures_by_hour[direction] = dict(sorted(hour_counts.items()))
 
     dates = sorted({record["service_date"] for record in records})
@@ -202,33 +269,44 @@ def build_release(
             {
                 "routeId": record["route_id"],
                 "name": record["route_name"],
-                "directions": {},
             },
         )
-        route["directions"].setdefault(record["direction"], set()).add(record["station_id"])
+        route["directions"] = route.get("directions", set()) | {record["direction"]}
+
+    coverage_note = str(
+        source_metadata.get("coverageNote")
+        or "Coverage is limited to the routes and stations in this release; it is not the full Mumbai suburban network."
+    )
 
     route_list = []
     route_stations = []
     for route_id, route in sorted(routes.items()):
         directions = []
-        for direction, station_ids in sorted(route["directions"].items()):
-            pattern_service = next(
+        for direction in sorted(route["directions"]):
+            direction_services = [
                 service
                 for service in services
                 if service["routeId"] == route_id and service["direction"] == direction
-            )
+            ]
+            ordered_ids = _ordered_station_ids(direction_services)
+            station_by_id = {
+                event["stationId"]: event
+                for service in direction_services
+                for event in service["events"]
+            }
             stations = [
                 {
-                    "stationId": event["stationId"],
-                    "stationName": event["stationName"],
-                    "stationSequence": event["stationSequence"],
+                    "stationId": station_id,
+                    "stationName": station_by_id[station_id]["stationName"],
+                    "stationSequence": sequence,
                 }
-                for event in pattern_service["events"]
+                for sequence, station_id in enumerate(ordered_ids, start=1)
             ]
+            towards = direction_services[0]["towards"] if direction_services else None
             directions.append(
                 {
                     "direction": direction,
-                    "towards": pattern_service["towards"],
+                    "towards": towards,
                     "stationCount": len(stations),
                 }
             )
@@ -245,9 +323,11 @@ def build_release(
             {
                 "routeId": route_id,
                 "name": route["name"],
-                "stationCount": max(len(ids) for ids in route["directions"].values()),
+                "stationCount": max(
+                    (direction["stationCount"] for direction in directions), default=0
+                ),
                 "directions": directions,
-                "coverageNote": "Demo corridor only; not the full Mumbai suburban network.",
+                "coverageNote": coverage_note,
             }
         )
 
@@ -271,13 +351,15 @@ def build_release(
     limitations = [
         "Contains scheduled timetable values only; there are no actual train-running observations.",
         "Delay statistics, model training, and predictions are disabled until validated observed data exists.",
-        "Coverage is a single demo corridor, not the full Mumbai suburban network.",
+        f"Coverage: {coverage_note}",
     ]
     if is_synthetic:
         limitations.insert(
             0,
             "SYNTHETIC fixture: station names describe the Western Line, but every service and time is generated, not a real railway record.",
         )
+    for item in source_metadata.get("knownLimitations") or []:
+        limitations.append(str(item))
 
     return {
         "schemaVersion": RELEASE_SCHEMA_VERSION,
@@ -304,7 +386,13 @@ def build_release(
         "stations": station_list,
         "routeStations": route_stations,
         "services": services,
-        "quality": _build_quality(validation, services, checksum, generated_at),
+        "quality": _build_quality(
+            validation,
+            services,
+            checksum,
+            generated_at,
+            headway_station_ids=source_metadata.get("headwayStationIds"),
+        ),
     }
 
 

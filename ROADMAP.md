@@ -42,10 +42,13 @@ descriptive/simulation work.
 **Exit condition:** a repeatable pipeline and traceable dataset version.
 
 **Progress note:** identifiers, validation, and reproducible releases are
-implemented for the labelled synthetic fixture; no observed events exist. The
-PostgreSQL schema and seed/loader are delivered in `database/migrations/` and
-`backend/scripts/`, with integration tests that run when `TEST_DATABASE_URL` is
-set.
+implemented. The committed release is the labelled synthetic fixture; an
+optional real **scheduled** release for Churchgate–Virar (29 stations, 1,246
+services) can be built locally from the official Western Railway PTT 78 PDFs.
+It stays Git-ignored because redistribution terms are unclear. No observed
+events exist. The PostgreSQL schema and seed/loader are delivered in
+`database/migrations/` and `backend/scripts/`, with integration tests that run
+when `TEST_DATABASE_URL` is set.
 
 ## Phase 2 --- Analytics baseline
 

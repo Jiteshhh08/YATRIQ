@@ -59,7 +59,6 @@ def test_release_headways_and_direction_span() -> None:
         release_id="test-release",
         generated_at=datetime(2026, 12, 9, 12, 0, tzinfo=IST),
     )
-
     directions = release["quality"]["directions"]
     assert set(directions) == {"down", "up"}
     for direction in directions.values():
@@ -68,6 +67,23 @@ def test_release_headways_and_direction_span() -> None:
         assert headway["medianMinutes"] >= 7
         assert direction["firstDeparture"] is not None
         assert direction["lastArrival"] is not None
+
+
+def test_release_uses_configured_headway_station() -> None:
+    validation = _validate(generate_rows())
+    source = metadata(date(2026, 12, 14))
+    source["headwayStationIds"] = {"down": "st-dadar", "up": "st-dadar"}
+
+    release = build_release(
+        validation=validation,
+        source_metadata=source,
+        release_id="test-release",
+        generated_at=datetime(2026, 12, 9, 12, 0, tzinfo=IST),
+    )
+
+    for direction in release["quality"]["directions"].values():
+        assert direction["headwayReferenceStationId"] == "st-dadar"
+        assert direction["headwayMinutes"]["sampleCount"] > 0
 
 
 def test_checksum_is_independent_of_row_order() -> None:

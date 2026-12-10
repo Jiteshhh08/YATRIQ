@@ -86,7 +86,10 @@ duplicate, missing, impossible, and inconsistent records. - Produce
 versioned processed datasets and data-quality reports.
 
 Ingestion should be repeatable. Manual spreadsheet edits must not become
-an undocumented part of the pipeline.
+an undocumented part of the pipeline. The optional `pipeline/wr_ptt.py`
+importer handles the published station-by-train Western Railway PTT layout and
+records every excluded column in a parse report instead of guessing missing
+cells.
 
 ## 4. Data flow
 
