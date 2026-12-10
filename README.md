@@ -19,8 +19,9 @@ actual observation or as a label for a real delay model.
   distinguishes scheduled, observed, and predicted information and shows why
   delay analytics and predictions are unavailable.
 
-See [`PHASE_0_AUDIT.md`](PHASE_0_AUDIT.md) for the dataset go/no-go decision and
-[`PHASE_4_STATUS.md`](PHASE_4_STATUS.md) for the prediction blocker.
+See [`PHASE_0_AUDIT.md`](PHASE_0_AUDIT.md) for the dataset go/no-go decision,
+[`PHASE_4_STATUS.md`](PHASE_4_STATUS.md) for the prediction blocker, and
+[`PHASE_7_REVIEW.md`](PHASE_7_REVIEW.md) for the final repository review.
 
 ## Architecture
 
