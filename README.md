@@ -50,8 +50,10 @@ npm ci
 
 ```sh
 python -m venv ml-service/.venv
-ml-service\.venv\Scripts\python.exe -m pip install -r ml-service/requirements.txt
+ml-service\.venv\Scripts\python.exe -m pip install -r ml-service/requirements.txt -r ml-service/requirements-dev.txt
 ```
+
+`requirements-dev.txt` adds pytest and httpx for the ML/pipeline checks; runtime-only installs can skip it.
 
 ## Run
 
