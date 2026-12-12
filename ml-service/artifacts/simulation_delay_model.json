@@ -1,0 +1,407 @@
+{
+  "modelName": "simulation-ridge-delay",
+  "modelVersion": "1.0.0",
+  "modelType": "ridge_regression",
+  "predictionStatus": "simulation",
+  "isSimulation": true,
+  "isSynthetic": true,
+  "trainedAt": "2026-12-12T14:45:00+05:30",
+  "trainingDataVersion": "sim-andheri-delay-v1",
+  "releaseId": "synthetic-wr-andheri-v1-2026-12-14",
+  "target": "arrivalDelayMinutes",
+  "targetDefinition": "actualArrival - scheduledArrival at the target station",
+  "features": [
+    {
+      "name": "station_sequence",
+      "mean": 9.0,
+      "scale": 4.320494,
+      "coefficient": 0.257885
+    },
+    {
+      "name": "station_progress",
+      "mean": 0.5625,
+      "scale": 0.270031,
+      "coefficient": 0.257885
+    },
+    {
+      "name": "station_progress_squared",
+      "mean": 0.389323,
+      "scale": 0.310615,
+      "coefficient": 0.20758
+    },
+    {
+      "name": "scheduled_minute_sin",
+      "mean": 0.018546,
+      "scale": 0.743399,
+      "coefficient": -0.419697
+    },
+    {
+      "name": "scheduled_minute_cos",
+      "mean": -0.537802,
+      "scale": 0.39722,
+      "coefficient": -0.112925
+    },
+    {
+      "name": "is_peak",
+      "mean": 0.53908,
+      "scale": 0.49847,
+      "coefficient": 0.62828
+    },
+    {
+      "name": "is_morning_peak",
+      "mean": 0.368966,
+      "scale": 0.482525,
+      "coefficient": 0.400454
+    },
+    {
+      "name": "is_evening_peak",
+      "mean": 0.170115,
+      "scale": 0.375734,
+      "coefficient": 0.319242
+    },
+    {
+      "name": "is_down_direction",
+      "mean": 0.5,
+      "scale": 0.5,
+      "coefficient": 0.293722
+    },
+    {
+      "name": "scheduled_dwell_minutes",
+      "mean": 0.933333,
+      "scale": 0.249444,
+      "coefficient": -0.022327
+    },
+    {
+      "name": "segment_run_minutes",
+      "mean": 2.4,
+      "scale": 0.61101,
+      "coefficient": 0.052981
+    },
+    {
+      "name": "service_duration_minutes",
+      "mean": 50.0,
+      "scale": 1.0,
+      "coefficient": 0.0
+    },
+    {
+      "name": "station_count",
+      "mean": 1.0,
+      "scale": 1.0,
+      "coefficient": 0.0
+    },
+    {
+      "name": "peak_progress",
+      "mean": 0.30431,
+      "scale": 0.344421,
+      "coefficient": 0.427242
+    },
+    {
+      "name": "morning_progress",
+      "mean": 0.204765,
+      "scale": 0.314181,
+      "coefficient": 0.266652
+    },
+    {
+      "name": "evening_progress",
+      "mean": 0.099545,
+      "scale": 0.24634,
+      "coefficient": 0.257264
+    },
+    {
+      "name": "is_terminus",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": 0.022327
+    },
+    {
+      "name": "station_2",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": -0.269977
+    },
+    {
+      "name": "station_3",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": -0.179862
+    },
+    {
+      "name": "station_4",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": -0.003829
+    },
+    {
+      "name": "station_5",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": -0.051042
+    },
+    {
+      "name": "station_6",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": -0.031626
+    },
+    {
+      "name": "station_7",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": 0.056622
+    },
+    {
+      "name": "station_8",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": 0.070271
+    },
+    {
+      "name": "station_9",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": 0.028608
+    },
+    {
+      "name": "station_10",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": 0.05911
+    },
+    {
+      "name": "station_11",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": 0.111217
+    },
+    {
+      "name": "station_12",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": 0.024138
+    },
+    {
+      "name": "station_13",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": 0.050679
+    },
+    {
+      "name": "station_14",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": 0.030134
+    },
+    {
+      "name": "station_15",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": 0.08323
+    },
+    {
+      "name": "station_16",
+      "mean": 0.066667,
+      "scale": 0.249444,
+      "coefficient": 0.022327
+    },
+    {
+      "name": "peak_station_2",
+      "mean": 0.036015,
+      "scale": 0.186328,
+      "coefficient": -0.030662
+    },
+    {
+      "name": "peak_station_3",
+      "mean": 0.035632,
+      "scale": 0.185371,
+      "coefficient": 0.182795
+    },
+    {
+      "name": "peak_station_4",
+      "mean": 0.035249,
+      "scale": 0.184409,
+      "coefficient": 0.155899
+    },
+    {
+      "name": "peak_station_5",
+      "mean": 0.035632,
+      "scale": 0.185371,
+      "coefficient": 0.248916
+    },
+    {
+      "name": "peak_station_6",
+      "mean": 0.036015,
+      "scale": 0.186328,
+      "coefficient": 0.231918
+    },
+    {
+      "name": "peak_station_7",
+      "mean": 0.035632,
+      "scale": 0.185371,
+      "coefficient": 0.157671
+    },
+    {
+      "name": "peak_station_8",
+      "mean": 0.035632,
+      "scale": 0.185371,
+      "coefficient": 0.151043
+    },
+    {
+      "name": "peak_station_9",
+      "mean": 0.036015,
+      "scale": 0.186328,
+      "coefficient": 0.13545
+    },
+    {
+      "name": "peak_station_10",
+      "mean": 0.036015,
+      "scale": 0.186328,
+      "coefficient": 0.127438
+    },
+    {
+      "name": "peak_station_11",
+      "mean": 0.035632,
+      "scale": 0.185371,
+      "coefficient": 0.050843
+    },
+    {
+      "name": "peak_station_12",
+      "mean": 0.036015,
+      "scale": 0.186328,
+      "coefficient": 0.095623
+    },
+    {
+      "name": "peak_station_13",
+      "mean": 0.036398,
+      "scale": 0.18728,
+      "coefficient": 0.106418
+    },
+    {
+      "name": "peak_station_14",
+      "mean": 0.036015,
+      "scale": 0.186328,
+      "coefficient": 0.066622
+    },
+    {
+      "name": "peak_station_15",
+      "mean": 0.036398,
+      "scale": 0.18728,
+      "coefficient": 0.010972
+    },
+    {
+      "name": "peak_station_16",
+      "mean": 0.036782,
+      "scale": 0.188225,
+      "coefficient": -0.005032
+    }
+  ],
+  "intercept": 5.322529,
+  "penalty": 1.0,
+  "predictionClipMinutes": [
+    -2.0,
+    45.0
+  ],
+  "metrics": {
+    "split": {
+      "strategy": "chronological by scheduled first arrival, grouped by service",
+      "trainFraction": 0.7,
+      "trainServiceCount": 174,
+      "testServiceCount": 74,
+      "trainSampleCount": 2610,
+      "testSampleCount": 1110,
+      "trainDateRange": {
+        "from": "2026-12-14T04:12:07+05:30",
+        "to": "2026-12-14T19:15:31+05:30"
+      },
+      "testDateRange": {
+        "from": "2026-12-14T18:34:46+05:30",
+        "to": "2026-12-15T01:36:58+05:30"
+      }
+    },
+    "model": {
+      "train": {
+        "sampleCount": 2610,
+        "maeMinutes": 1.652,
+        "rmseMinutes": 2.21,
+        "medianAbsoluteErrorMinutes": 1.294,
+        "meanSignedErrorMinutes": -0.0,
+        "p90AbsoluteErrorMinutes": 3.502
+      },
+      "test": {
+        "sampleCount": 1110,
+        "maeMinutes": 1.809,
+        "rmseMinutes": 2.369,
+        "medianAbsoluteErrorMinutes": 1.443,
+        "meanSignedErrorMinutes": -0.21,
+        "p90AbsoluteErrorMinutes": 3.791
+      }
+    },
+    "baselines": {
+      "zeroDelay": {
+        "sampleCount": 1110,
+        "maeMinutes": 5.375,
+        "rmseMinutes": 6.332,
+        "medianAbsoluteErrorMinutes": 4.9,
+        "meanSignedErrorMinutes": -5.298,
+        "p90AbsoluteErrorMinutes": 9.9
+      },
+      "globalMedian": {
+        "sampleCount": 1110,
+        "maeMinutes": 2.764,
+        "rmseMinutes": 3.469,
+        "medianAbsoluteErrorMinutes": 2.3,
+        "meanSignedErrorMinutes": -0.098,
+        "p90AbsoluteErrorMinutes": 5.7
+      },
+      "stationPeakMedian": {
+        "sampleCount": 1110,
+        "maeMinutes": 1.844,
+        "rmseMinutes": 2.415,
+        "medianAbsoluteErrorMinutes": 1.5,
+        "meanSignedErrorMinutes": -0.272,
+        "p90AbsoluteErrorMinutes": 3.8
+      }
+    },
+    "coverage": {
+      "predictionMinMinutes": -2.0,
+      "predictionMaxMinutes": 45.0,
+      "trainingTargetMinMinutes": -2.0,
+      "trainingTargetMaxMinutes": 19.8
+    }
+  },
+  "limitations": [
+    "Trained on simulated delays, not observed railway performance.",
+    "The simulation's assumptions were chosen for pipeline testing and are not estimated from Mumbai operations.",
+    "Metrics describe recovery of the simulation only and must not be cited as real-world accuracy.",
+    "The model uses scheduled timetable features only; it does not use live positions, signalling, or weather.",
+    "The demo covers one synthetic corridor and one generated service day."
+  ],
+  "notice": "SIMULATION ONLY. This model was trained on generated delays to demonstrate the pipeline. Its metrics are not real Mumbai railway performance.",
+  "simulationMetadata": {
+    "simulationId": "sim-andheri-delay-v1",
+    "releaseId": "synthetic-wr-andheri-v1-2026-12-14",
+    "releaseChecksum": "0735890ca5580cb9db0b29b794a6da6f3e2ab6437e436580cf1ac32c61f31c3e",
+    "seed": 20261212,
+    "generatedAt": "2026-12-12T14:42:16.396196+05:30",
+    "parameters": {
+      "baseDelayMinutes": 0.6,
+      "peakExtraMinutes": 2.4,
+      "stationProgressMinutes": 2.0,
+      "downDirectionExtraMinutes": 0.4,
+      "previousDelayCarryover": 0.45,
+      "serviceBiasStdDevMinutes": 1.1,
+      "eventNoiseStdDevMinutes": 1.0,
+      "incidentProbability": 0.04,
+      "incidentMinMinutes": 5.0,
+      "incidentMaxMinutes": 15.0,
+      "incidentDecayPerStation": 0.6,
+      "minimumDelayMinutes": -2.0,
+      "maximumDelayMinutes": 45.0
+    },
+    "delaySummary": {
+      "meanMinutes": 5.32,
+      "medianMinutes": 5.1,
+      "minMinutes": -2.0,
+      "maxMinutes": 19.8
+    }
+  }
+}

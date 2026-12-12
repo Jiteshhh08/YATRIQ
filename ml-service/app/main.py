@@ -1,8 +1,12 @@
 """FastAPI inference contract for YATRIQ.
 
-The service reports itself as not ready and refuses predictions because the
-repository has no validated actual-running labels or evaluated model artefact.
-Returning a fabricated estimate here would violate the project's data rules.
+Two prediction modes are kept strictly separate:
+
+* Real-world delay prediction remains disabled because the repository has no
+  validated actual-running labels or evaluated real model artefact.
+* A simulation-only ridge model is exposed for the labelled synthetic fixture.
+  Its responses are always marked ``isSimulation: true`` and must never be
+  presented as observed or real Mumbai performance.
 """
 
 from __future__ import annotations
@@ -16,10 +20,15 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .schemas import PredictionRequest
+from .simulation_model import (
+    SimulationError,
+    predict_for_service,
+    simulation_status,
+)
 
 SERVICE_NAME = "yatriq-ml-service"
 PREDICTION_BLOCKER = (
-    "No validated observed actual-running data or evaluated model artefact is configured."
+    "No validated observed actual-running data or evaluated real model artefact is configured."
 )
 LIMITATIONS = [
     "Prototype research service; it is not an official railway system.",
@@ -29,8 +38,12 @@ LIMITATIONS = [
 
 app = FastAPI(
     title="YATRIQ ML Service",
-    description="Delay-inference contract. Prediction stays disabled until observed labels and a model exist.",
-    version="0.1.0",
+    description=(
+        "Delay-inference contract. Real prediction stays disabled until observed labels "
+        "and a model exist. A clearly labelled simulation-only model is available for the "
+        "synthetic demo release."
+    ),
+    version="0.2.0",
 )
 
 
@@ -40,11 +53,18 @@ def _now() -> str:
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "service": SERVICE_NAME, "timestamp": _now()}
+    status = simulation_status()
+    return {
+        "status": "ok",
+        "service": SERVICE_NAME,
+        "timestamp": _now(),
+        "simulationAvailable": status["available"],
+    }
 
 
 @app.get("/ready")
 def readiness() -> JSONResponse:
+    status = simulation_status()
     return JSONResponse(
         status_code=503,
         content={
@@ -52,8 +72,10 @@ def readiness() -> JSONResponse:
             "ready": False,
             "reasons": [
                 "No validated actual-running observations are configured.",
-                "No evaluated delay model artefact is registered.",
+                "No evaluated real-world delay model artefact is registered.",
             ],
+            "simulationReady": status["available"],
+            "simulationMode": status["mode"],
             "checkedAt": _now(),
         },
     )
@@ -61,6 +83,7 @@ def readiness() -> JSONResponse:
 
 @app.get("/model")
 def model_info() -> dict:
+    status = simulation_status()
     return {
         "predictionAvailable": False,
         "model": None,
@@ -73,19 +96,43 @@ def model_info() -> dict:
             "features known at prediction time",
         ],
         "limitations": LIMITATIONS,
+        "simulation": status,
     }
 
 
+@app.get("/simulation")
+def simulation_info() -> dict:
+    return simulation_status()
+
+
 @app.post("/predict")
-def predict(_payload: PredictionRequest) -> JSONResponse:
+def predict(payload: PredictionRequest) -> JSONResponse:
+    status = simulation_status()
+    if not status["available"]:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "predictionStatus": "unavailable",
+                "reason": status.get("reason", PREDICTION_BLOCKER),
+                "model": None,
+                "limitations": LIMITATIONS,
+                "simulation": status,
+            },
+        )
+
+    result = predict_for_service(
+        payload.serviceId,
+        str(payload.serviceDate),
+        payload.targetStationId,
+    )
+    return JSONResponse(status_code=200, content=result)
+
+
+@app.exception_handler(SimulationError)
+async def simulation_error_handler(_request: Request, exc: SimulationError) -> JSONResponse:
     return JSONResponse(
-        status_code=503,
-        content={
-            "predictionStatus": "unavailable",
-            "reason": PREDICTION_BLOCKER,
-            "model": None,
-            "limitations": LIMITATIONS,
-        },
+        status_code=exc.status_code,
+        content={"error": {"code": exc.code, "message": str(exc)}},
     )
 
 

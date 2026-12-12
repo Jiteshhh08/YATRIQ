@@ -1,0 +1,68 @@
+{
+  "split": {
+    "strategy": "chronological by scheduled first arrival, grouped by service",
+    "trainFraction": 0.7,
+    "trainServiceCount": 174,
+    "testServiceCount": 74,
+    "trainSampleCount": 2610,
+    "testSampleCount": 1110,
+    "trainDateRange": {
+      "from": "2026-12-14T04:12:07+05:30",
+      "to": "2026-12-14T19:15:31+05:30"
+    },
+    "testDateRange": {
+      "from": "2026-12-14T18:34:46+05:30",
+      "to": "2026-12-15T01:36:58+05:30"
+    }
+  },
+  "model": {
+    "train": {
+      "sampleCount": 2610,
+      "maeMinutes": 1.652,
+      "rmseMinutes": 2.21,
+      "medianAbsoluteErrorMinutes": 1.294,
+      "meanSignedErrorMinutes": -0.0,
+      "p90AbsoluteErrorMinutes": 3.502
+    },
+    "test": {
+      "sampleCount": 1110,
+      "maeMinutes": 1.809,
+      "rmseMinutes": 2.369,
+      "medianAbsoluteErrorMinutes": 1.443,
+      "meanSignedErrorMinutes": -0.21,
+      "p90AbsoluteErrorMinutes": 3.791
+    }
+  },
+  "baselines": {
+    "zeroDelay": {
+      "sampleCount": 1110,
+      "maeMinutes": 5.375,
+      "rmseMinutes": 6.332,
+      "medianAbsoluteErrorMinutes": 4.9,
+      "meanSignedErrorMinutes": -5.298,
+      "p90AbsoluteErrorMinutes": 9.9
+    },
+    "globalMedian": {
+      "sampleCount": 1110,
+      "maeMinutes": 2.764,
+      "rmseMinutes": 3.469,
+      "medianAbsoluteErrorMinutes": 2.3,
+      "meanSignedErrorMinutes": -0.098,
+      "p90AbsoluteErrorMinutes": 5.7
+    },
+    "stationPeakMedian": {
+      "sampleCount": 1110,
+      "maeMinutes": 1.844,
+      "rmseMinutes": 2.415,
+      "medianAbsoluteErrorMinutes": 1.5,
+      "meanSignedErrorMinutes": -0.272,
+      "p90AbsoluteErrorMinutes": 3.8
+    }
+  },
+  "coverage": {
+    "predictionMinMinutes": -2.0,
+    "predictionMaxMinutes": 45.0,
+    "trainingTargetMinMinutes": -2.0,
+    "trainingTargetMaxMinutes": 19.8
+  }
+}
