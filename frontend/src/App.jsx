@@ -315,7 +315,13 @@ export function App() {
           {activeTab === 'analytics' ? <DelayPanel delays={delays} /> : null}
 
           {activeTab === 'prediction' ? (
-            <PredictionPanel meta={meta.data} mlHealth={mlHealth} />
+            <PredictionPanel
+              meta={meta.data}
+              mlHealth={mlHealth}
+              routeId={routeId}
+              direction={direction}
+              serviceDate={serviceDate}
+            />
           ) : null}
 
           {activeTab === 'method' ? <MethodologyPanel meta={meta.data} /> : null}

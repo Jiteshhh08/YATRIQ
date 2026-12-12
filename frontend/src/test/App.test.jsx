@@ -67,17 +67,40 @@ describe('YATRIQ dashboard', () => {
     expect(screen.getByText('NOT AVAILABLE')).toBeInTheDocument();
   });
 
-  it('states that prediction is unavailable and why', async () => {
+  it('runs a clearly labelled simulation prediction', async () => {
     render(<App />);
     await screen.findByText('SYNTHETIC SCHEDULED DATA');
 
     openTab('Prediction');
 
-    expect(await screen.findByText('No prediction is shown')).toBeInTheDocument();
     expect(
-      screen.getByText(/No validated actual-running observations are configured/i),
+      await screen.findByText('Simulation only — not real Mumbai performance'),
     ).toBeInTheDocument();
-    expect(await screen.findByText(/at least 200 are required/i)).toBeInTheDocument();
+    expect(screen.getByText(/SIMULATION ONLY/)).toBeInTheDocument();
+    expect(await screen.findByText(/Andheri · scheduled/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
+
+    expect(await screen.findByText('Simulated estimate')).toBeInTheDocument();
+    expect(screen.getAllByText('2.4 min').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/expected arrival/)).toBeInTheDocument();
+    expect(screen.getByText('Holdout MAE')).toBeInTheDocument();
+    expect(screen.getByText(/not real-world accuracy/i)).toBeInTheDocument();
+  });
+
+  it('keeps real prediction disabled and explains when simulation is off', async () => {
+    installFetchMock({ simulationAvailable: false });
+    render(<App />);
+    await screen.findByText('SYNTHETIC SCHEDULED DATA');
+
+    openTab('Prediction');
+
+    expect(await screen.findByText('No real prediction is shown')).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/No validated actual-running observations are configured/i).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Real prediction available')).toBeInTheDocument();
+    expect(screen.getAllByText('UNAVAILABLE').length).toBeGreaterThanOrEqual(1);
   });
 
   it('lists provenance and limitations', async () => {

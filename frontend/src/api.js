@@ -7,12 +7,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function fetchJson(path, { signal } = {}) {
-  const response = await fetch(path, {
-    signal,
-    headers: { accept: 'application/json' },
-  });
-
+async function parseResponse(response) {
   let body = null;
   try {
     body = await response.json();
@@ -28,4 +23,25 @@ export async function fetchJson(path, { signal } = {}) {
   }
 
   return body;
+}
+
+export async function fetchJson(path, { signal } = {}) {
+  const response = await fetch(path, {
+    signal,
+    headers: { accept: 'application/json' },
+  });
+  return parseResponse(response);
+}
+
+export async function postJson(path, body, { signal } = {}) {
+  const response = await fetch(path, {
+    method: 'POST',
+    signal,
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+  return parseResponse(response);
 }

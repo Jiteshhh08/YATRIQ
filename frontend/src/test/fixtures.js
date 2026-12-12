@@ -179,9 +179,69 @@ export const mlHealth = {
   ready: {
     status: 'not_ready',
     ready: false,
-    reasons: ['0 observed events are available; at least 200 are required.'],
+    reasons: [
+      'No validated actual-running observations are configured.',
+      'No evaluated real-world delay model artefact is registered.',
+    ],
+  },
+  simulation: {
+    available: true,
+    mode: 'simulation',
+    isSimulation: true,
+    releaseId: 'synthetic-wr-andheri-v1-2026-12-14',
+    simulationId: 'sim-andheri-delay-v1',
+    model: {
+      name: 'simulation-ridge-delay',
+      version: '1.0.0',
+      trainingDataVersion: 'sim-andheri-delay-v1',
+    },
+    metrics: { maeMinutes: 1.809, rmseMinutes: 2.369, sampleCount: 1110 },
+    baselines: {
+      zeroDelayMaeMinutes: 5.375,
+      globalMedianMaeMinutes: 2.764,
+      stationPeakMedianMaeMinutes: 1.844,
+    },
+    limitations: ['Simulation only; not real Mumbai railway performance.'],
+    notice:
+      'SIMULATION ONLY. This estimate comes from a model trained on generated delays, not observed railway performance.',
   },
   error: null,
+};
+
+export const prediction = {
+  predictionStatus: 'simulation',
+  mode: 'simulation',
+  isSimulation: true,
+  isSynthetic: true,
+  releaseId: 'synthetic-wr-andheri-v1-2026-12-14',
+  simulationId: 'sim-andheri-delay-v1',
+  target: {
+    serviceId: 'SYN-WR-DOWN-0001',
+    serviceDate: '2026-12-14',
+    stationId: 'st-andheri',
+    stationName: 'Andheri',
+    stationSequence: 2,
+    scheduledArrival: '2026-12-14T05:00:07+05:30',
+    scheduledDeparture: null,
+  },
+  prediction: {
+    delayMinutes: 2.4,
+    predictedArrival: '2026-12-14T05:02:31+05:30',
+  },
+  model: {
+    name: 'simulation-ridge-delay',
+    version: '1.0.0',
+    trainingDataVersion: 'sim-andheri-delay-v1',
+    metrics: { maeMinutes: 1.809, rmseMinutes: 2.369, sampleCount: 1110 },
+  },
+  baselines: {
+    zeroDelayMaeMinutes: 5.375,
+    globalMedianMaeMinutes: 2.764,
+    stationPeakMedianMaeMinutes: 1.844,
+  },
+  notice:
+    'SIMULATION ONLY. This estimate comes from a model trained on generated delays, not observed railway performance.',
+  limitations: ['Simulation only.'],
 };
 
 function jsonResponse(body, status = 200) {
@@ -192,24 +252,51 @@ function jsonResponse(body, status = 200) {
   };
 }
 
-export function installFetchMock({ failures = {} } = {}) {
+export function installFetchMock({ failures = {}, simulationAvailable = true } = {}) {
+  const health = simulationAvailable
+    ? mlHealth
+    : {
+        ...mlHealth,
+        simulation: {
+          available: false,
+          mode: 'simulation',
+          isSimulation: true,
+          reason: 'Simulation predictions are disabled for real timetable releases.',
+        },
+      };
   const table = {
     '/api/v1/meta': meta,
     '/api/v1/routes': routes,
     '/api/v1/services': services,
     '/api/v1/analytics/schedule': schedule,
     '/api/v1/analytics/delays': delays,
-    '/api/v1/ml/health': mlHealth,
+    '/api/v1/ml/health': health,
   };
 
-  global.fetch = async (input) => {
+  global.fetch = async (input, init = {}) => {
     const path = new URL(String(input), 'http://localhost').pathname;
+    const method = init.method || 'GET';
 
     if (failures[path]) {
       return jsonResponse(
         { error: { code: 'INTERNAL_ERROR', message: 'Fixture failure.' } },
         failures[path],
       );
+    }
+
+    if (path === '/api/v1/predictions/delay' && method === 'POST') {
+      if (!simulationAvailable) {
+        return jsonResponse(
+          {
+            error: {
+              code: 'PREDICTION_UNAVAILABLE',
+              message: 'Simulation predictions are not available for this release.',
+            },
+          },
+          503,
+        );
+      }
+      return jsonResponse(prediction);
     }
 
     if (path.endsWith('/stations')) return jsonResponse(stations);
