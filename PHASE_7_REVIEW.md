@@ -10,6 +10,14 @@ data; rerun of all available checks; no new product claims.
 > added after this review. Real prediction remains blocked and real requests
 > still return `503`; the simulation applies only to the synthetic release. The
 > verdict below is unchanged. See [`SIMULATION_MODEL.md`](SIMULATION_MODEL.md).
+>
+> **Addendum (2026-12-12, observed path):** a third-party retrospective observed
+> model was evaluated and wired into the API and dashboard in local-only mode.
+> It is labelled `observed_historical`, is not official or live, and stays off
+> unless the active release is the matching holdout with
+> `predictionAvailable: true`. The committed release is unchanged, so the
+> verdict below still describes the default checkout; §4 (dashboard) and §5
+> item 1 are amended by the paragraph at the end of this file.
 
 ## 1. Verdict
 
@@ -76,7 +84,9 @@ file store, and the `503` prediction refusal.
 
 ### Dashboard — pass
 
-- Every time is labelled scheduled; no component infers delay or reliability.
+- Every time is labelled scheduled on the committed release; no component infers
+  delay or reliability. Simulation and local observed releases add their own
+  explicit labels instead of relabelling scheduled times.
 - Empty/error/loading states are explicit; retry works; the API-unreachable
   state explains how to start the backend.
 - Tabs, table captions, form labels, focus states, and reduced-motion handling
@@ -93,9 +103,12 @@ file store, and the `503` prediction refusal.
 
 ## 5. Known limitations and deferred work
 
-1. **No observed data and no real model.** This is the only substantive blocker
-   and the reason Phase 4 remains closed. A separately labelled simulation model
-   exists for pipeline demonstration only.
+1. **No field-validated observed data and no operational model.** This remains
+   the substantive blocker for the official path and the reason Phase 4 stays
+   closed. A simulation model demonstrates the pipeline; a third-party
+   retrospective observed model exists locally (holdout MAE 2.559 min, 2.22%
+   better than the station/peak baseline) but is not field-validated, not live,
+   and not committed. See [`OBSERVED_MODEL.md`](OBSERVED_MODEL.md).
 2. **One corridor, one synthetic service date.** Not full Mumbai coverage and
    not suitable for evaluating real service quality.
 3. **PostGIS is not enabled.** No spatial query exists, so adding it would be
@@ -104,10 +117,11 @@ file store, and the `503` prediction refusal.
    Vite dev proxy; a deployment must provide `/api` routing or an explicit API
    base URL.
 5. **Unavailable-state panels remain the real-data path.** `DelayPanel` still
-   shows a static refusal. `PredictionPanel` is now data-driven for the labelled
-   simulation model and keeps the real refusal when simulation is off. A real
-   model display stays blocked until observed labels and an evaluated model
-   exist.
+   shows a static refusal. `PredictionPanel` is data-driven for the labelled
+   simulation model, for the local observed holdout, and otherwise keeps the
+   real refusal. Neither model is an operational prediction: simulation is
+   labelled `SIMULATION`; observed responses are labelled `observed_historical`
+   and retrospective-not-live. A field-validated model display stays blocked.
 6. **PostgreSQL integration tests require Docker** and are skipped otherwise.
 
 ## 6. Recommendation
@@ -118,3 +132,31 @@ actual arrival/departure observations for one corridor, document its
 provenance and terms, and pass the record-level audit described in
 `PHASE_4_STATUS.md`. Any UI or API work before that must keep the scheduled /
 observed / predicted distinction intact.
+
+## 7. Observed-path addendum (2026-12-12)
+
+The third-party retrospective path was added after this review and does not
+change the verdict for the committed release:
+
+- **Source:** `yadavsaurabh/indian-railways-runs` (dataset card GPL-3.0), a
+  Churchgate–Andheri sample of 100 train files. Raw data, derived releases, and
+  the model artefact are Git-ignored; only code and documentation are committed.
+- **Target:** `max(0, actual arrival - scheduled arrival)` for `reported == 1`
+  stops only. Blanks are absence of evidence and are never filled with
+  scheduled times.
+- **Evaluation:** train `2026-01-01`–`2026-08-22`, holdout `2026-08-23`–`2026-08-31`
+  (572 services, 1,638 labels, 19.09% coverage). Holdout MAE 2.559 min, RMSE
+  5.276 min; station/peak baseline 2.617; zero-delay 2.987. The improvement over
+  the baseline is 0.058 min (2.22%), so the model is only marginally better than
+  a simple baseline.
+- **Serving:** ML `/health`, `/ready`, `/observed`, and `/predict`, plus the
+  Express `/analytics/delays` and `/predictions/delay`, are enabled only for the
+  matching observed holdout with `predictionAvailable: true`. Responses carry
+  `mode: observed_historical`, `isSimulation: false`, `isObserved: true`, and a
+  retrospective-not-live notice. Real scheduled releases still return `503`.
+- **Reproduction:** `python -m pipeline.fetch_observed_source`, then the build
+  and training steps in [`OBSERVED_MODEL.md`](OBSERVED_MODEL.md) §6.
+
+Remaining blocker: this dataset is not official, not live, and not
+field-validated. It demonstrates an honest end-to-end retrospective evaluation;
+it does not satisfy the operational prediction gate.
