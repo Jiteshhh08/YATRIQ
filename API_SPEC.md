@@ -1,168 +1,295 @@
-# YATRIQ --- API Specification (Initial Contract)
+# YATRIQ --- API Specification
 
-This document defines a proposed API contract. It is not evidence that
-endpoints have already been implemented. Prefix all routes with
-`/api/v1`.
+**Status:** implemented by the Express API in `backend/`. The committed default
+release is the labelled **synthetic scheduled** Western Line fixture. A real
+**scheduled** Western Line release can be loaded locally with
+`DATA_RELEASE_PATH`; it uses the same contract and is still not observed data.
+There are no observed events and no model, so delay analytics are empty and
+predictions return `503`.
+
+All routes are prefixed with `/api/v1` unless stated otherwise. JSON only.
+Timestamps are ISO 8601 with an explicit offset; railway display time is
+`Asia/Kolkata` (+05:30).
 
 ## 1. Conventions
 
--   JSON request and response bodies.
--   Timestamps use ISO 8601 with an explicit timezone.
--   Local railway display timezone: `Asia/Kolkata`.
--   Distinguish `scheduled`, `observed`, and `predicted` values in field
-    names or metadata.
--   Return consistent error objects.
--   Never return an invented live position or fabricated observation.
+- Scheduled, observed, predicted, and synthetic values are never merged in one
+  field. Responses carry `dataType` and, where relevant, `observedEventCount`.
+- The release-level `dataType` is `synthetic_scheduled` or `scheduled`.
+- Successful collection responses include enough metadata to tell whether a
+  list is complete. The demo corridor is not the full Mumbai network.
+- Errors use one shape:
+
+```json
+{
+  "error": {
+    "code": "UNKNOWN_SERVICE",
+    "message": "Service 'X' is not in the current data release."
+  }
+}
+```
+
+Optional `details` may accompany validation errors.
 
 ## 2. Health
 
 ### `GET /health`
 
-Returns API health.
-
-Example:
-
-``` json
+```json
 {
   "status": "ok",
-  "service": "yat riq-api"
+  "service": "yatriq-api",
+  "timestamp": "2026-12-10T00:00:00.000Z"
 }
 ```
 
-### `GET /ml/health`
+### `GET /api/v1/ml/health`
 
-Backend proxy to the ML service health endpoint. Include readiness
-separately from basic process health.
+Proxies the ML service `/health` and `/ready` endpoints. Returns HTTP 200 with
+`reachable: false` when the ML service is down, so the frontend can render an
+unavailable state instead of failing.
 
-## 3. Network metadata
-
-### `GET /stations`
-
-Optional query parameters: - `routeId` - `direction`
-
-Returns stations known to the current dataset.
-
-### `GET /routes`
-
-Returns corridors/routes supported by the current data release.
-
-Every route response should indicate its coverage and data source. Do
-not imply that an incomplete route list is the full Mumbai network.
-
-## 4. Timetable
-
-### `GET /services`
-
-Optional query parameters: - `routeId` - `serviceDate` - `direction`
-
-Returns services available in the selected timetable dataset.
-
-### `GET /services/:serviceId/events`
-
-Returns scheduled events for a service and date. If actual observations
-exist, include them in separate fields.
-
-## 5. Delay analytics
-
-### `GET /analytics/delays`
-
-Query parameters: - `routeId` (required) - `from` - `to` - `stationId` -
-`direction` - `timeBucket`
-
-Returns aggregate statistics only for validated observed records.
-
-Example response:
-
-``` json
+```json
 {
-  "routeId": "corridor-1",
-  "dataType": "observed",
-  "period": {
-    "from": "2026-01-01",
-    "to": "2026-01-31"
-  },
-  "unit": "minutes",
-  "sampleCount": 0,
-  "metrics": {
-    "meanDelay": null,
-    "medianDelay": null,
-    "p90Delay": null
-  }
+  "reachable": true,
+  "health": { "status": "ok", "service": "yatriq-ml-service" },
+  "ready": { "status": "not_ready", "ready": false, "reasons": ["..."] },
+  "error": null
 }
 ```
 
-The example uses empty values intentionally; the API must not fabricate
-statistics when there are no valid observations.
+## 3. Release metadata
 
-## 6. Prediction
+### `GET /api/v1/meta`
 
-### `POST /predictions/delay`
+Returns release provenance, synthetic status, counts, checksum, and limitations.
 
-Request:
-
-``` json
+```json
 {
-  "serviceId": "service-example",
-  "serviceDate": "2026-01-15",
-  "targetStationId": "station-example",
-  "observedContext": {
-    "previousStationDelayMinutes": 4.0
-  }
+  "releaseId": "synthetic-wr-andheri-v1-2026-12-14",
+  "schemaVersion": "1.0.0",
+  "dataType": "synthetic_scheduled",
+  "isSynthetic": true,
+  "predictionAvailable": false,
+  "predictionUnavailableReason": "No validated actual-running observations are configured...",
+  "observedEventCount": 0,
+  "counts": {
+    "rowCount": 3968,
+    "serviceCount": 248,
+    "stationCount": 16,
+    "routeCount": 1,
+    "observedEventCount": 0
+  },
+  "qualityStatus": "passed",
+  "source": {
+    "sourceId": "synthetic-wr-andheri-v1",
+    "publisher": "YATRIQ project (generated fixture)",
+    "licence": "Synthetic fixture generated for this repository; contains no real railway records.",
+    "actualOrScheduled": "scheduled (synthetic)"
+  },
+  "limitations": ["..."]
 }
 ```
 
-Response:
+## 4. Network metadata
 
-``` json
+### `GET /api/v1/routes`
+
+Returns routes in the release, each with a `coverageNote` and available
+directions.
+
+### `GET /api/v1/routes/:routeId/stations`
+
+Optional `direction=up|down`. Without it, the first documented direction is
+used and echoed in the response.
+
+```json
 {
-  "predictionStatus": "available",
-  "target": {
-    "stationId": "station-example",
-    "event": "arrival"
-  },
-  "predictedDelayMinutes": 5.6,
-  "predictedArrival": "2026-01-15T08:35:00+05:30",
-  "model": {
-    "name": "delay-regressor",
-    "version": "0.1.0"
-  },
-  "dataContext": {
-    "routeId": "corridor-1",
-    "asOf": "2026-01-15T08:20:00+05:30"
-  },
-  "limitations": [
-    "Prototype prediction; not an official railway update"
+  "routeId": "wr-churchgate-andheri",
+  "routeName": "Western Line: Churchgate–Andheri",
+  "direction": "down",
+  "stationCount": 16,
+  "dataType": "synthetic_scheduled",
+  "stations": [
+    { "stationId": "st-churchgate", "name": "Churchgate", "stationSequence": 1 }
   ]
 }
 ```
 
-This is a schema illustration, not a real prediction. Production
-responses must derive values from the model and source data. If the
-model is not trained or input coverage is insufficient, return
-`predictionStatus: "unavailable"` with a reason instead.
+Unknown route: `404 UNKNOWN_ROUTE`. Invalid direction: `400 INVALID_REQUEST`.
 
-## 7. Error format
+## 5. Timetable
 
-``` json
+### `GET /api/v1/services`
+
+Query parameters:
+
+| Parameter | Rules |
+| --- | --- |
+| `routeId` | Optional; unknown route is `404`. |
+| `direction` | Optional; `up` or `down`. |
+| `serviceDate` | Optional; `YYYY-MM-DD`. |
+| `limit` | 1–200, default 50. |
+| `offset` | 0–100000, default 0. |
+
+```json
 {
-  "error": {
-    "code": "INSUFFICIENT_DATA",
-    "message": "Prediction cannot be generated for this service and station."
-  }
+  "dataType": "synthetic_scheduled",
+  "filters": { "routeId": null, "direction": "down", "serviceDate": null },
+  "pagination": { "total": 124, "limit": 50, "offset": 0, "returned": 50, "hasMore": true },
+  "services": [
+    {
+      "serviceId": "SYN-WR-DOWN-0001",
+      "routeId": "wr-churchgate-andheri",
+      "direction": "down",
+      "towards": "Andheri",
+      "serviceDate": "2026-12-14",
+      "firstDeparture": "2026-12-14T04:10:07+05:30",
+      "lastArrival": "2026-12-14T05:00:07+05:30",
+      "durationMinutes": 49,
+      "stationCount": 16,
+      "eventCount": 16
+    }
+  ]
 }
 ```
 
-Suggested HTTP statuses: - `400` invalid request. - `404` unknown
-station/service/route. - `422` valid request but unsupported prediction
-context. - `429` rate limit exceeded. - `500` unexpected server error. -
-`503` ML service or required dependency unavailable.
+### `GET /api/v1/services/:serviceId/events`
 
-## 8. API safety rules
+Returns the ordered scheduled events. `observedEvents` is always `[]` and
+`observedEventCount` is `0` until validated observations exist.
 
--   Validate all IDs against database records.
--   Enforce request size and rate limits.
--   Do not expose stack traces or secrets.
--   Do not accept arbitrary model paths or SQL.
--   Do not allow public callers to trigger model training.
--   Keep prediction and observation records separate.
--   Add authentication before exposing restricted analyst functions.
+```json
+{
+  "serviceId": "SYN-WR-DOWN-0001",
+  "dataType": "synthetic_scheduled",
+  "events": [
+    {
+      "stationId": "st-churchgate",
+      "stationName": "Churchgate",
+      "stationSequence": 1,
+      "scheduledArrival": null,
+      "scheduledDeparture": "2026-12-14T04:10:07+05:30",
+      "dataType": "synthetic_scheduled"
+    }
+  ],
+  "observedEvents": [],
+  "observedEventCount": 0,
+  "notice": "These are scheduled times only..."
+}
+```
+
+Unknown service: `404 UNKNOWN_SERVICE`.
+
+## 6. Analytics
+
+### `GET /api/v1/analytics/schedule`
+
+Query parameters: `routeId` (defaults to the first route), `direction`,
+`serviceDate`.
+
+```json
+{
+  "routeId": "wr-churchgate-andheri",
+  "direction": "down",
+  "dataType": "synthetic_scheduled",
+  "unit": "minutes",
+  "observedEventCount": 0,
+  "metrics": {
+    "sampleCount": 124,
+    "firstDeparture": "2026-12-14T04:10:07+05:30",
+    "lastArrival": "2026-12-14T01:26:07+05:30",
+    "headwayMinutes": {
+      "sampleCount": 123,
+      "minMinutes": 7,
+      "medianMinutes": 7,
+      "meanMinutes": 7.8,
+      "maxMinutes": 20
+    },
+    "journeyMinutes": {
+      "sampleCount": 124,
+      "minMinutes": 49,
+      "medianMinutes": 49,
+      "meanMinutes": 49,
+      "maxMinutes": 49
+    },
+    "departuresByHour": { "04": 3, "05": 3 },
+    "byDirection": {}
+  },
+  "limitations": [
+    "Scheduled timetable only; these counts describe planned service, not delivered service."
+  ]
+}
+```
+
+These are planned-service statistics. They are not reliability, punctuality, or
+delay metrics.
+
+### `GET /api/v1/analytics/delays`
+
+`routeId` is required; optional `from` and `to` are dates.
+
+Because no observed events exist, the endpoint returns an explicit empty result
+rather than deriving delays from scheduled times:
+
+```json
+{
+  "routeId": "wr-churchgate-andheri",
+  "dataType": "observed",
+  "available": false,
+  "sampleCount": 0,
+  "observedEventCount": 0,
+  "unit": "minutes",
+  "period": { "from": null, "to": null },
+  "metrics": { "meanDelay": null, "medianDelay": null, "p90Delay": null },
+  "reason": "No validated actual-running observations are configured..."
+}
+```
+
+## 7. Prediction
+
+### `POST /api/v1/predictions/delay`
+
+Request:
+
+```json
+{
+  "serviceId": "SYN-WR-DOWN-0001",
+  "serviceDate": "2026-12-14",
+  "targetStationId": "st-dadar",
+  "observedContext": { "previousStationDelayMinutes": 4.0 }
+}
+```
+
+The endpoint validates the service, date, station membership, and context. It
+then returns HTTP `503` with `PREDICTION_UNAVAILABLE` because no validated
+observed labels or evaluated model artefact exist. No estimate is fabricated.
+
+If the request is malformed: `400`. Unknown service or station: `404`/`422`.
+Unsupported date: `422`.
+
+Future successful responses must include `predictionStatus`, the target, the
+predicted delay and arrival, model name/version, data context, and limitations.
+They must never be labelled as observed or live.
+
+## 8. Status codes
+
+| Status | Meaning |
+| --- | --- |
+| 200 | Success, including honest "no observations" analytics. |
+| 400 | Invalid query, body, direction, or date. |
+| 404 | Unknown route, service, or endpoint. |
+| 413 | Request body over 64 KB. |
+| 422 | Valid request but unsupported prediction context. |
+| 429 | Rate limit exceeded (120 requests/minute/client by default). |
+| 500 | Unexpected error; no stack trace or secret is returned. |
+| 503 | ML service unavailable or prediction not available. |
+
+## 9. Safety rules
+
+- IDs are validated against the loaded release; no free-form SQL is accepted.
+- Request bodies are limited to 64 KB; responses set `no-store`.
+- Public callers cannot trigger training.
+- The ML service URL and database credentials are never returned to clients.
+- Scheduled, observed, and predicted records remain separate in the API and the
+  PostgreSQL schema.
