@@ -20,3 +20,6 @@ data/processed/*
 data/observations/*
 !data/observations/README.md
 !data/observations/observation_template.csv
+data/simulation/*
+!data/simulation/README.md
+!data/simulation/metadata.json
