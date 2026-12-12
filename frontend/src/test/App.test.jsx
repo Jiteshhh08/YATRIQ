@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { App } from '../App.jsx';
@@ -79,7 +79,9 @@ describe('YATRIQ dashboard', () => {
     expect(screen.getByText(/SIMULATION ONLY/)).toBeInTheDocument();
     expect(await screen.findByText(/Andheri · scheduled/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Run simulation' }));
+    const runButton = screen.getByRole('button', { name: 'Run simulation' });
+    await waitFor(() => expect(runButton).toBeEnabled());
+    fireEvent.click(runButton);
 
     expect(await screen.findByText('Simulated estimate')).toBeInTheDocument();
     expect(screen.getAllByText('2.4 min').length).toBeGreaterThanOrEqual(1);
