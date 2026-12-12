@@ -6,6 +6,11 @@ phase (Phase 4), database/API (Phase 5), and dashboard (Phase 6).
 **Method:** read-only inspection of source, schema, tests, docs, and committed
 data; rerun of all available checks; no new product claims.
 
+> **Addendum (2026-12-12):** a separately labelled simulation-only model was
+> added after this review. Real prediction remains blocked and real requests
+> still return `503`; the simulation applies only to the synthetic release. The
+> verdict below is unchanged. See [`SIMULATION_MODEL.md`](SIMULATION_MODEL.md).
+
 ## 1. Verdict
 
 The repository is an honest, working **scheduled-data descriptive prototype**.
@@ -88,8 +93,9 @@ file store, and the `503` prediction refusal.
 
 ## 5. Known limitations and deferred work
 
-1. **No observed data and no model.** This is the only substantive blocker and
-   the reason Phase 4 remains closed.
+1. **No observed data and no real model.** This is the only substantive blocker
+   and the reason Phase 4 remains closed. A separately labelled simulation model
+   exists for pipeline demonstration only.
 2. **One corridor, one synthetic service date.** Not full Mumbai coverage and
    not suitable for evaluating real service quality.
 3. **PostGIS is not enabled.** No spatial query exists, so adding it would be
@@ -97,9 +103,11 @@ file store, and the `503` prediction refusal.
 4. **No production hosting/proxy configuration.** The dashboard relies on the
    Vite dev proxy; a deployment must provide `/api` routing or an explicit API
    base URL.
-5. **Unavailable-state panels are static.** `DelayPanel` and `PredictionPanel`
-   must be made data-driven when observed labels and an evaluated model exist;
-   until then the static refusal is correct.
+5. **Unavailable-state panels remain the real-data path.** `DelayPanel` still
+   shows a static refusal. `PredictionPanel` is now data-driven for the labelled
+   simulation model and keeps the real refusal when simulation is off. A real
+   model display stays blocked until observed labels and an evaluated model
+   exist.
 6. **PostgreSQL integration tests require Docker** and are skipped otherwise.
 
 ## 6. Recommendation

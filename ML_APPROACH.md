@@ -114,3 +114,26 @@ These constraints may not be available in public data. Therefore, any
 initial optimisation must be a transparent toy or corridor simulation
 with explicitly stated assumptions. It must not be represented as an
 operationally valid railway schedule.
+
+## 12. Simulation-only demonstration track
+
+Because the real target is blocked, the repository includes a separate
+simulation path. It is a pipeline demonstration, not a substitute for validated
+data.
+
+- Generated labels come from `pipeline/simulation.py` over the labelled
+  synthetic timetable. Every row is `synthetic_simulated` and `isSimulation`.
+- The model uses scheduled features only and is a dependency-free ridge
+  regression. Training and inference share the order in
+  `ml-service/app/features.py`.
+- The holdout is chronological and grouped by service, so one train run never
+  appears on both sides. Baselines are zero delay, global median, and direction
+  × peak × station median.
+- The artefact, API response, and UI all carry explicit simulation labels. The
+  real release keeps `predictionAvailable: false`.
+- Simulation metrics describe recovery of the simulation. They are not evidence
+  of Mumbai predictability and must not be reported as real accuracy.
+
+Details and current holdout numbers are in
+[`SIMULATION_MODEL.md`](SIMULATION_MODEL.md). The real Phase 4 gate in sections
+1–9 is unchanged.

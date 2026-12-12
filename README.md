@@ -7,9 +7,14 @@ actual observation or as a label for a real delay model.
 
 ## Repository status
 
-- **Prediction: blocked.** No validated actual-running observations exist, so no
-  delay model has been trained. The API returns HTTP `503` for prediction
-  requests, and the ML service reports `not_ready`.
+- **Real prediction: blocked.** No validated actual-running observations exist,
+  so no real delay model has been trained. Real prediction requests return HTTP
+  `503`, and the ML service reports `not_ready` for real-world inference.
+- **Simulation demo: available.** A clearly labelled simulation-only model shows
+  the full data → training → inference → API → UI path. It is trained on
+  generated delays for the synthetic release, uses scheduled features only, and
+  is never applied to a real timetable release. Its metrics are not real Mumbai
+  performance. See [`SIMULATION_MODEL.md`](SIMULATION_MODEL.md).
 - **Current default release:** a clearly labelled **synthetic scheduled** Western
   Line fixture (Churchgate to Andheri, station names only). It contains 16
   stations, 248 services, and 3,968 scheduled events for one service date
@@ -18,14 +23,16 @@ actual observation or as a label for a real delay model.
   (Churchgate–Virar, 29 stations, 1,246 services, 19,962 events) can be built
   from the official Western Railway PTT 78 PDFs. It stays Git-ignored because
   the publisher has no explicit redistribution licence. Point the API at it with
-  `DATA_RELEASE_PATH`; the contract is unchanged.
+  `DATA_RELEASE_PATH`; the contract is unchanged, and prediction remains
+  disabled.
 - **Implemented:** data pipeline, processed release, Express API over a file
-  release or PostgreSQL, FastAPI ML contract, and a React dashboard that
-  distinguishes scheduled, observed, and predicted information and shows why
-  delay analytics and predictions are unavailable.
+  release or PostgreSQL, FastAPI ML contract, simulation-only ridge demo, and a
+  React dashboard that distinguishes scheduled, observed, simulated, and
+  predicted information.
 
 See [`PHASE_0_AUDIT.md`](PHASE_0_AUDIT.md) for the dataset go/no-go decision,
-[`PHASE_4_STATUS.md`](PHASE_4_STATUS.md) for the prediction blocker, and
+[`PHASE_4_STATUS.md`](PHASE_4_STATUS.md) for the real prediction blocker,
+[`SIMULATION_MODEL.md`](SIMULATION_MODEL.md) for the simulation-only demo, and
 [`PHASE_7_REVIEW.md`](PHASE_7_REVIEW.md) for the final repository review.
 
 ## Architecture
@@ -86,6 +93,27 @@ ml-service\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir ml-service
 ```
 
 Health checks: `GET /health` on both services; ML readiness is `GET /ready`.
+The ML service also exposes `GET /simulation` for the labelled simulation model
+status. Real prediction stays disabled and `GET /ready` returns `503`.
+
+## Simulation-only demo
+
+The repository includes generated delay observations and a trained simulation
+artefact so the modelling path can be exercised without inventing railway
+observations:
+
+```sh
+python -m pipeline.simulation
+cd ml-service
+..\ml-service\.venv\Scripts\python.exe -m app.train_simulation
+```
+
+The generator refuses a real timetable release. The ML service serves the model
+only for the matching synthetic release; the Express API keeps returning `503`
+for real releases, and the dashboard labels the panel `SIMULATION`. Simulation
+holdout errors describe recovery of the simulation, not Mumbai performance. See
+[`SIMULATION_MODEL.md`](SIMULATION_MODEL.md) and
+[`data/simulation/README.md`](data/simulation/README.md).
 
 ## Database (optional)
 
@@ -182,6 +210,7 @@ npm test
 
 - No live train positions, signalling integration, or infrastructure access.
 - One demo corridor, one synthetic service date; not full Mumbai coverage.
-- Delay analytics are intentionally empty and predictions are refused rather
-  than estimated.
+- Delay analytics are intentionally empty; no observed delays exist.
+- Real prediction is refused rather than estimated. The only working prediction
+  is a simulation on generated labels, and it is labelled as such.
 - Scheduled headways describe planned service, not reliability or punctuality.

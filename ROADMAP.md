@@ -66,26 +66,33 @@ splits remain blocked because no observed labels exist.
 
 ## Phase 3 --- First ML model
 
-**Status: BLOCKED.** No validated actual-running labels exist, so no model is
-trained. `ml-service/app/training.py` reports the blocker and rejects
-scheduled or synthetic rows as targets. See
-[`PHASE_4_STATUS.md`](PHASE_4_STATUS.md).
+**Status: BLOCKED for real prediction.** No validated actual-running labels
+exist, so no real model is trained. `ml-service/app/training.py` reports the
+blocker and rejects scheduled or synthetic rows as real targets. A separate
+simulation-only model demonstrates the pipeline on generated labels and never
+applies to a real release. See [`PHASE_4_STATUS.md`](PHASE_4_STATUS.md) and
+[`SIMULATION_MODEL.md`](SIMULATION_MODEL.md).
 
--   [ ] Train a simple regression model.
--   [ ] Compare it against baselines.
--   [ ] Analyse error by station and time bucket.
--   [ ] Save model artefact and feature schema.
--   [ ] Expose inference through FastAPI.
--   [ ] Add model version and data freshness metadata.
+-   [ ] Train a simple real-world regression model.
+-   [x] Train a simulation-only model on generated labels.
+-   [ ] Compare a real model against baselines.
+-   [x] Compare the simulation model against zero, median, and
+    station/peak baselines.
+-   [ ] Analyse real error by station and time bucket.
+-   [x] Save and validate the simulation model artefact and feature schema.
+-   [x] Expose simulation inference through FastAPI for the synthetic
+    release only.
+-   [x] Add model version and simulation-data provenance metadata.
 
 **Exit condition:** candidate model demonstrably improves on a baseline,
 or a clear report explains why it does not.
 
-**Progress note (2026-12-10):** first-party observation collection is prepared
-but not started. `OBSERVATION_PROTOCOL.md`, the CSV template in
-`data/observations/`, and `pipeline/ingest_observations.py` allow field data to
-be validated and matched to a verified timetable; no observation rows exist
-yet and no model has been trained.
+**Progress note (2026-12-12):** the simulation model is a dependency-free
+ridge regression trained on 3,720 generated observations with a chronological,
+service-grouped holdout. It improves on the zero-delay baseline. Those metrics
+measure recovery of the simulation only; they are not real accuracy. Real
+training remains blocked, and first-party observation collection is prepared
+but not started.
 
 ## Phase 4 --- Web application
 
@@ -102,10 +109,11 @@ limitations.
 **Progress note:** the React dashboard in `frontend/` renders release
 provenance, the synthetic/scheduled banner, corridor and station order, planned
 departures, paginated services with scheduled events, and explicit
-"not available" states for delay analytics and predictions. The historical
-delay dashboard and any real prediction display stay blocked until observed
-labels and an evaluated model exist; the prediction tab only reports why it is
-unavailable.
+"not available" states for real delay analytics and predictions. A separate
+Prediction panel exposes the simulation-only demo for the synthetic release,
+with prominent warnings and holdout metrics labelled as simulation results. The
+historical delay dashboard and any real prediction display stay blocked until
+observed labels and an evaluated real model exist.
 
 ## Phase 5 --- Advanced analysis
 

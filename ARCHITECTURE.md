@@ -64,6 +64,11 @@ Keep training and evaluation as separate offline jobs.
 Initial model scope: estimate delay at a target station/section for a
 train run, using only features that are available at prediction time.
 
+Real prediction remains disabled until observed labels exist. A separate
+simulation-only artefact may be loaded for the labelled synthetic release; every
+such response is marked `isSimulation` and the service refuses a real or
+mismatched release. See [`SIMULATION_MODEL.md`](SIMULATION_MODEL.md).
+
 ### 3.4 Database --- PostgreSQL
 
 Responsibilities: - Store station and route metadata. - Store timetable
