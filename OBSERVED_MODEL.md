@@ -113,51 +113,60 @@ Observed responses are explicitly retrospective:
 
 ## 6. Reproduce locally
 
-The raw CSVs are not committed. Download the dataset locally first, then:
+The raw CSVs are not committed. The fetcher below downloads the documented
+100-train sample (about 540 MB across 100 files) into
+`data/raw/whereismytrain/trains/`, which is Git-ignored. Existing complete files
+are skipped, and no file is written on a failed download. The sample and the
+2026-12-12 access date are part of the evaluation record; if the upstream
+dataset changes, the local metrics may move.
 
 ```sh
+# 0. Acquire the local-only source sample (GPL-3.0; Git-ignored)
+ml-service\.venv\Scripts\python.exe -m pipeline.fetch_observed_source
+
 # 1. Build a training release (observed labels, prediction disabled)
-python -m pipeline.build_observed_release \
+ml-service\.venv\Scripts\python.exe -m pipeline.build_observed_release \
   --from-date 2026-01-01 --to-date 2026-08-22 \
   --release-id whereismytrain-wr-ccg-adh-train-2026-01-01-2026-08-22 \
   --observations data/processed/observed_train_observations.json \
-  --output data/processed/observed_train_release.json
+  --output data/processed/observed_train_release.json \
+  --report data/processed/observed_train_quality_report.json
 
 # 2. Build the holdout release
-python -m pipeline.build_observed_release \
-  --from-date 2026-08-23 --to-date 2026-08-31 \
-  --release-id whereismytrain-wr-ccg-adh-holdout-2026-08-23-2026-08-31 \
-  --observations data/processed/observed_delay_observations.json \
-  --output data/processed/observed_release.json
-
-# 3. Train and evaluate; write the local artefact
-cd ml-service
-..\ml-service\.venv\Scripts\python.exe -m app.train_observed \
-  --train-observations ..\data\processed\observed_train_observations.json \
-  --holdout-observations ..\data\processed\observed_delay_observations.json \
-  --output artifacts/observed_delay_model.json
-cd ..
-
-# 4. Rebuild the holdout release with prediction enabled
-python -m pipeline.build_observed_release \
+ml-service\.venv\Scripts\python.exe -m pipeline.build_observed_release \
   --from-date 2026-08-23 --to-date 2026-08-31 \
   --release-id whereismytrain-wr-ccg-adh-holdout-2026-08-23-2026-08-31 \
   --observations data/processed/observed_delay_observations.json \
   --output data/processed/observed_release.json \
+  --report data/processed/observed_data_quality_report.json
+
+# 3. Train and evaluate; write the local artefact
+cd ml-service
+.venv\Scripts\python.exe -m app.train_observed --trained-at 2026-12-12T00:00:00+05:30
+cd ..
+
+# 4. Rebuild the holdout release with prediction enabled
+ml-service\.venv\Scripts\python.exe -m pipeline.build_observed_release \
+  --from-date 2026-08-23 --to-date 2026-08-31 \
+  --release-id whereismytrain-wr-ccg-adh-holdout-2026-08-23-2026-08-31 \
+  --observations data/processed/observed_delay_observations.json \
+  --output data/processed/observed_release.json \
+  --report data/processed/observed_data_quality_report.json \
   --model-artifact ml-service/artifacts/observed_delay_model.json
 ```
 
-Then start the stack against the local release:
+Then start the stack against the local release (PowerShell, from the repository
+root):
 
-```sh
-# ML service (PowerShell)
-$env:YATRIQ_DATA_RELEASE="D:\CS\megaProjects\YATRIQ\data\processed\observed_release.json"
+```powershell
+# ML service
+$env:YATRIQ_DATA_RELEASE="$PWD\data\processed\observed_release.json"
 $env:YATRIQ_OBSERVED_RELEASE=$env:YATRIQ_DATA_RELEASE
-$env:YATRIQ_OBSERVED_MODEL="D:\CS\megaProjects\YATRIQ\ml-service\artifacts\observed_delay_model.json"
+$env:YATRIQ_OBSERVED_MODEL="$PWD\ml-service\artifacts\observed_delay_model.json"
 ml-service\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir ml-service --port 8000
 
-# Express API
-$env:DATA_RELEASE_PATH="D:\CS\megaProjects\YATRIQ\data\processed\observed_release.json"
+# Express API, in a second terminal
+$env:DATA_RELEASE_PATH="$PWD\data\processed\observed_release.json"
 npm run dev:backend
 ```
 
