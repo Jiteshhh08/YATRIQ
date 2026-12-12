@@ -7,9 +7,15 @@ actual observation or as a label for a real delay model.
 
 ## Repository status
 
-- **Real prediction: blocked.** No validated actual-running observations exist,
-  so no real delay model has been trained. Real prediction requests return HTTP
-  `503`, and the ML service reports `not_ready` for real-world inference.
+- **Official or live prediction: blocked.** No field-validated, official
+  actual-running observations exist. Real scheduled releases return HTTP `503`
+  for prediction, and the ML service reports real-world inference as unavailable.
+- **Third-party retrospective observed model: local-only.** A separate research
+  path trains on an independent GPL-3.0 dataset of Mumbai EMU actual arrivals and
+  is evaluated on a later holdout. It is labelled `observed_historical`, is not
+  live or official, and its artefacts stay Git-ignored. The model's MAE margin
+  over the strongest simple baseline is real but small (2.559 vs 2.617 minutes).
+  See [`OBSERVED_MODEL.md`](OBSERVED_MODEL.md).
 - **Simulation demo: available.** A clearly labelled simulation-only model shows
   the full data → training → inference → API → UI path. It is trained on
   generated delays for the synthetic release, uses scheduled features only, and
@@ -31,9 +37,11 @@ actual observation or as a label for a real delay model.
   predicted information.
 
 See [`PHASE_0_AUDIT.md`](PHASE_0_AUDIT.md) for the dataset go/no-go decision,
-[`PHASE_4_STATUS.md`](PHASE_4_STATUS.md) for the real prediction blocker,
-[`SIMULATION_MODEL.md`](SIMULATION_MODEL.md) for the simulation-only demo, and
-[`PHASE_7_REVIEW.md`](PHASE_7_REVIEW.md) for the final repository review.
+[`PHASE_4_STATUS.md`](PHASE_4_STATUS.md) for the official/live prediction
+blocker, [`OBSERVED_MODEL.md`](OBSERVED_MODEL.md) for the third-party
+retrospective path, [`SIMULATION_MODEL.md`](SIMULATION_MODEL.md) for the
+simulation-only demo, and [`PHASE_7_REVIEW.md`](PHASE_7_REVIEW.md) for the final
+repository review.
 
 ## Architecture
 
@@ -93,8 +101,11 @@ ml-service\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir ml-service
 ```
 
 Health checks: `GET /health` on both services; ML readiness is `GET /ready`.
-The ML service also exposes `GET /simulation` for the labelled simulation model
-status. Real prediction stays disabled and `GET /ready` returns `503`.
+The ML service exposes `GET /simulation` for the labelled simulation model and
+`GET /observed` for the retrospective observed model. `/health`, `/ready`, and
+`/model` reflect the active release: synthetic releases use the simulation model,
+a configured observed holdout uses the observed model, and real scheduled
+releases report prediction unavailable.
 
 ## Simulation-only demo
 
@@ -114,6 +125,26 @@ for real releases, and the dashboard labels the panel `SIMULATION`. Simulation
 holdout errors describe recovery of the simulation, not Mumbai performance. See
 [`SIMULATION_MODEL.md`](SIMULATION_MODEL.md) and
 [`data/simulation/README.md`](data/simulation/README.md).
+
+## Retrospective observed model (local-only)
+
+`pipeline/observed.py` builds an observed release from the independent
+`yadavsaurabh/indian-railways-runs` dataset. Only `reported == 1` stops with a
+parseable actual arrival become labels; blanks are never treated as on-time. The
+raw data and derived release stay out of Git because the dataset card declares
+GPL-3.0 and redistribution is not being relied on.
+
+`ml-service/app/train_observed.py` trains a dependency-free median regression on
+`2026-01-01`–`2026-08-22` and evaluates on `2026-08-23`–`2026-08-31`. On the
+local holdout (1,638 labels), MAE is 2.559 minutes versus 2.617 for the
+station/peak baseline and 2.987 for zero delay. The improvement is only 2.22%.
+
+The ML service and Express API expose this path only when the active release is
+the matching observed holdout with `predictionAvailable: true`. Responses are
+marked `mode: observed_historical`, `isSimulation: false`, and carry a
+retrospective-not-live notice. Real scheduled releases still return `503`. See
+[`OBSERVED_MODEL.md`](OBSERVED_MODEL.md) for source, cleaning rules, evaluation,
+commands, and limitations.
 
 ## Database (optional)
 
@@ -166,8 +197,8 @@ observations, and the prediction endpoints still return `503`.
 
 ### Observations (needed for Phase 4)
 
-Actual-running observations are not in the repository yet. To collect them,
-follow [`OBSERVATION_PROTOCOL.md`](OBSERVATION_PROTOCOL.md), then validate:
+Validated field observations are not in the repository. To collect them, follow
+[`OBSERVATION_PROTOCOL.md`](OBSERVATION_PROTOCOL.md), then validate:
 
 ```powershell
 ml-service\.venv\Scripts\python.exe -m pipeline.ingest_observations `
@@ -177,6 +208,10 @@ ml-service\.venv\Scripts\python.exe -m pipeline.ingest_observations `
 Add `--timetable data/processed/timetable_release.json` to resolve
 `service_id`. The committed release is synthetic, so matching is refused by
 design. Observation files are Git-ignored until their terms are documented.
+
+A third-party observed holdout can be built locally with
+`pipeline.build_observed_release` for retrospective evaluation. It is not
+official, not live, and not committed. See [`OBSERVED_MODEL.md`](OBSERVED_MODEL.md).
 
 ## Checks
 
@@ -210,7 +245,10 @@ npm test
 
 - No live train positions, signalling integration, or infrastructure access.
 - One demo corridor, one synthetic service date; not full Mumbai coverage.
-- Delay analytics are intentionally empty; no observed delays exist.
-- Real prediction is refused rather than estimated. The only working prediction
-  is a simulation on generated labels, and it is labelled as such.
+- The committed release has no observed delays, so its delay analytics are
+  intentionally empty. A local third-party observed holdout can populate them,
+  but coverage is partial, uneven, and not official.
+- Real scheduled prediction is refused rather than estimated. The only committed
+  prediction path is a simulation on generated labels, and it is labelled as
+  such; the optional observed path is retrospective and local-only.
 - Scheduled headways describe planned service, not reliability or punctuality.

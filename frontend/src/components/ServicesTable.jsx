@@ -23,7 +23,10 @@ export function ServicesTable({
       <div className="table-scroll">
         <table className="services-table">
           <caption className="sr-only">
-            Scheduled services. Times are planned, not observed. Showing rows {firstRow} to {lastRow} of {total}.
+            {services[0]?.dataType === 'observed'
+              ? 'Observed historical services. Scheduled and observed times are distinguished in the detail panel.'
+              : 'Scheduled services. Times are planned, not observed.'}{' '}
+            Showing rows {firstRow} to {lastRow} of {total}.
           </caption>
           <thead>
             <tr>
@@ -49,7 +52,9 @@ export function ServicesTable({
                     >
                       {service.serviceId}
                     </button>
-                    <span className="type-chip">scheduled</span>
+                    <span className="type-chip">
+                      {service.dataType === 'observed' ? 'observed' : 'scheduled'}
+                    </span>
                   </td>
                   <td>{directionLabel(service.direction, service.towards)}</td>
                   <td>

@@ -44,6 +44,13 @@ complete Mumbai suburban actual-running data.
                                                                                                                         and Mumbai suburban
                                                                                                                         inclusion
 
+  [Hugging Face Indian Railways runs](https://huggingface.co/datasets/yadavsaurabh/indian-railways-runs)   Stop-level actual      GPL-3.0; third-party
+                                                                                                arrivals for selected   harvest; partial and
+                                                                                                Mumbai EMU runs         uneven coverage; no
+                                                                                                                        official validation;
+                                                                                                                        local-only pending a
+                                                                                                                        redistribution decision
+
   [OpenStreetMap / Geofabrik India extract](https://download.geofabrik.de/asia/india.html)      Station and geographic  Community map data; not
                                                                                                 context                 train operations or
                                                                                                                         delay observations
@@ -53,6 +60,30 @@ complete Mumbai suburban actual-running data.
                                                                                                 weather observations    availability,
                                                                                                 can be obtained         location/time matching
   ---------------------------------------------------------------------------------------------------------------------------------------------
+
+### 2.1 Selected third-party observed source (local-only)
+
+`yadavsaurabh/indian-railways-runs` is the only inspected source that contains
+usable stop-level actual arrivals for the Churchgate–Andheri corridor. It is
+**not** official and **not** live.
+
+| Field | Assessment |
+| --- | --- |
+| Publisher | Independent third-party dataset author; rows harvested from the public `live_status` cache behind whereismytrain.in. |
+| Provenance | One request per train per day, flattened to one row per scheduled stop. Not affiliated with or endorsed by whereismytrain.in or Indian Railways. |
+| Licence | Dataset card declares GPL-3.0. Raw files, derived releases, and model artefacts stay out of Git because redistribution is not being relied on. |
+| Geography | Churchgate–Andheri, Western Line, Mumbai; 16 stations; full-corridor slow EMU runs only. |
+| Time range used | Service dates `2026-01-01`–`2026-08-31`; train on `2026-01-01`–`2026-08-22`, holdout `2026-08-23`–`2026-08-31`. |
+| Granularity | Stop-level actual arrival to the minute, with a `reported` flag. |
+| Actual vs scheduled | Actual arrival is present only for `reported == 1` stops. Blanks are absence of evidence, not on-time running. |
+| Missingness | Strongly station-skewed. Marine Lines, Charni Road, and Grant Road have very few labels; Bandra and Mahim Junction dominate. |
+| Reliability | Plausibility guards only; not independently validated against railway records. |
+
+The dataset card also states that delay is reported as `0` for both on-time and
+early running, so the model target is `max(0, actual arrival - scheduled
+arrival)`, not the source delay column. The local release reports coverage,
+exclusions, and per-station sample counts. See
+[`OBSERVED_MODEL.md`](OBSERVED_MODEL.md).
 
 ## 3. Dataset approval checklist
 

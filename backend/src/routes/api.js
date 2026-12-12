@@ -10,6 +10,85 @@ import { summariseSchedule } from '../services/scheduleSummary.js';
 export function createApiRouter({ store = getStore(), appConfig = config } = {}) {
   const router = Router();
 
+  function observedEventsFor(service) {
+    return (service.events || [])
+      .filter(
+        (event) =>
+          event.observedDelayMinutes !== null &&
+          event.observedDelayMinutes !== undefined &&
+          Number.isFinite(Number(event.observedDelayMinutes)),
+      )
+      .map((event) => ({
+        stationId: event.stationId,
+        stationName: event.stationName,
+        stationSequence: event.stationSequence,
+        observedArrival: event.observedArrival || null,
+        observedDelayMinutes: Number(event.observedDelayMinutes),
+      }));
+  }
+
+  function percentile(sortedValues, fraction) {
+    if (sortedValues.length === 0) return null;
+    const index = Math.min(
+      sortedValues.length - 1,
+      Math.max(0, Math.ceil(fraction * sortedValues.length) - 1),
+    );
+    return sortedValues[index];
+  }
+
+  function observedDelayStats({ routeId, from, to }) {
+    const values = [];
+    const byDirection = { down: [], up: [] };
+    const byStation = new Map();
+    for (const service of store.services) {
+      if (routeId && service.routeId !== routeId) continue;
+      if (from && service.serviceDate < from) continue;
+      if (to && service.serviceDate > to) continue;
+      for (const event of service.events || []) {
+        const value = Number(event.observedDelayMinutes);
+        if (event.observedDelayMinutes === null || event.observedDelayMinutes === undefined) continue;
+        if (!Number.isFinite(value)) continue;
+        values.push(value);
+        if (byDirection[service.direction]) byDirection[service.direction].push(value);
+        const station = byStation.get(event.stationId) || { name: event.stationName, values: [] };
+        station.values.push(value);
+        byStation.set(event.stationId, station);
+      }
+    }
+    const sorted = [...values].sort((left, right) => left - right);
+    const summarise = (items) => {
+      const ordered = [...items].sort((left, right) => left - right);
+      return {
+        sampleCount: ordered.length,
+        meanDelay: ordered.length
+          ? Math.round((ordered.reduce((total, value) => total + value, 0) / ordered.length) * 10) / 10
+          : null,
+        medianDelay: ordered.length
+          ? Math.round(statisticsMedian(ordered) * 10) / 10
+          : null,
+        p90Delay: ordered.length ? Math.round(percentile(ordered, 0.9) * 10) / 10 : null,
+      };
+    };
+    return {
+      ...summarise(values),
+      byDirection: {
+        down: summarise(byDirection.down),
+        up: summarise(byDirection.up),
+      },
+      byStation: [...byStation.entries()]
+        .map(([stationId, station]) => ({ stationId, stationName: station.name, ...summarise(station.values) }))
+        .sort((left, right) => right.sampleCount - left.sampleCount),
+      rawValues: sorted,
+    };
+  }
+
+  function statisticsMedian(sortedValues) {
+    if (sortedValues.length === 0) return null;
+    const middle = Math.floor(sortedValues.length / 2);
+    if (sortedValues.length % 2 === 1) return sortedValues[middle];
+    return (sortedValues[middle - 1] + sortedValues[middle]) / 2;
+  }
+
   router.get('/meta', async (_request, response) => {
     response.json(await store.meta);
   });
@@ -71,18 +150,23 @@ export function createApiRouter({ store = getStore(), appConfig = config } = {})
       );
     }
 
+    const meta = await store.meta;
+    const observedEvents = observedEventsFor(service);
+    const hasObserved = observedEvents.length > 0;
+
     response.json({
       serviceId: service.serviceId,
       routeId: service.routeId,
       direction: service.direction,
       towards: service.towards,
       serviceDate: service.serviceDate,
-      dataType: service.dataType,
+      dataType: service.dataType || meta.dataType,
       events: service.events,
-      observedEvents: [],
-      observedEventCount: 0,
-      notice:
-        'These are scheduled times only. No actual running observations are available for this service.',
+      observedEvents,
+      observedEventCount: observedEvents.length,
+      notice: hasObserved
+        ? 'Observed arrivals are third-party historical records. Missing observed values mean no report was available, not that the train was on time.'
+        : 'These are scheduled times only. No actual running observations are available for this service.',
     });
   });
 
@@ -97,19 +181,31 @@ export function createApiRouter({ store = getStore(), appConfig = config } = {})
     const serviceDate = parseServiceDate(request.query.serviceDate);
     const services = await store.servicesFor({ routeId, direction, serviceDate });
     const metrics = summariseSchedule(services);
+    const meta = await store.meta;
+    const observedEventCount = services.reduce(
+      (total, service) => total + (service.observedEventCount || 0),
+      0,
+    );
 
     response.json({
       routeId,
       direction: direction || null,
       serviceDate: serviceDate || null,
-      dataType: (await store.meta).dataType,
+      dataType: meta.dataType,
       unit: 'minutes',
-      observedEventCount: 0,
+      observedEventCount,
       metrics,
-      limitations: [
-        'Scheduled timetable only; these counts describe planned service, not delivered service.',
-        'Headways are calculated from scheduled first departures and are not measures of reliability.',
-      ],
+      limitations:
+        meta.dataType === 'observed'
+          ? [
+              'Scheduled counts describe the planned timetable, not delivered service.',
+              'Observed arrival coverage is partial and uneven across stations; see the methodology panel.',
+              'Headways are calculated from scheduled first departures and are not measures of reliability.',
+            ]
+          : [
+              'Scheduled timetable only; these counts describe planned service, not delivered service.',
+              'Headways are calculated from scheduled first departures and are not measures of reliability.',
+            ],
     });
   });
 
@@ -128,21 +224,51 @@ export function createApiRouter({ store = getStore(), appConfig = config } = {})
       throw new ApiError(400, 'INVALID_REQUEST', "Query parameter 'from' must not be after 'to'.");
     }
 
+    const meta = await store.meta;
+    if (meta.dataType !== 'observed') {
+      response.json({
+        routeId,
+        dataType: 'observed',
+        available: false,
+        sampleCount: 0,
+        observedEventCount: 0,
+        unit: 'minutes',
+        period: { from: from || null, to: to || null },
+        metrics: {
+          meanDelay: null,
+          medianDelay: null,
+          p90Delay: null,
+        },
+        reason:
+          'No validated actual-running observations are configured. Delay statistics are withheld rather than estimated from scheduled times.',
+      });
+      return;
+    }
+
+    const stats = observedDelayStats({ routeId, from, to });
+    const { rawValues: _rawValues, ...publicStats } = stats;
     response.json({
       routeId,
       dataType: 'observed',
-      available: false,
-      sampleCount: 0,
-      observedEventCount: 0,
+      available: publicStats.sampleCount > 0,
+      sampleCount: publicStats.sampleCount,
+      observedEventCount: publicStats.sampleCount,
       unit: 'minutes',
       period: { from: from || null, to: to || null },
       metrics: {
-        meanDelay: null,
-        medianDelay: null,
-        p90Delay: null,
+        meanDelay: publicStats.meanDelay,
+        medianDelay: publicStats.medianDelay,
+        p90Delay: publicStats.p90Delay,
       },
-      reason:
-        'No validated actual-running observations are configured. Delay statistics are withheld rather than estimated from scheduled times.',
+      byDirection: publicStats.byDirection,
+      byStation: publicStats.byStation,
+      coverageNote:
+        'Only stops with a third-party reported observation are included. Missing observations are not treated as on-time.',
+      limitations: [
+        'Third-party historical data, not an official railway record or a live feed.',
+        'Coverage is partial and uneven; station-level figures with few samples are weak.',
+        'The source reports 0 for both on-time and early arrivals; delay is floored at zero.',
+      ],
     });
   });
 
@@ -202,19 +328,40 @@ export function createApiRouter({ store = getStore(), appConfig = config } = {})
       }
     }
 
-    if (!service.events.some((event) => event.stationId === targetStationId)) {
+    const targetEvent = service.events.find((event) => event.stationId === targetStationId);
+    if (!targetEvent) {
       throw new ApiError(
         422,
         'STATION_NOT_ON_SERVICE',
         `Station '${targetStationId}' is not part of service '${serviceId}'.`,
       );
     }
+    if (!targetEvent.scheduledArrival) {
+      throw new ApiError(
+        422,
+        'ORIGIN_NOT_PREDICTABLE',
+        'The origin station has no scheduled arrival and is not a prediction target.',
+        { expose: true },
+      );
+    }
 
-    // Real-world prediction remains unavailable. Simulation predictions are
-    // permitted only for the labelled synthetic release, and their response is
-    // always marked isSimulation. A real timetable release is never used.
     const meta = await store.meta;
-    if (meta.isSynthetic !== true) {
+    const isObservedRelease = meta.dataType === 'observed';
+    const isSimulationRelease = meta.isSynthetic === true;
+
+    if (isObservedRelease) {
+      if (meta.predictionAvailable !== true || meta.predictionMode !== 'observed_historical') {
+        throw new ApiError(
+          503,
+          'PREDICTION_UNAVAILABLE',
+          meta.predictionUnavailableReason ||
+            'Observed delay prediction requires an evaluated observed model for this release.',
+          { expose: true },
+        );
+      }
+    } else if (!isSimulationRelease) {
+      // Real scheduled releases never use a model. Simulation predictions are
+      // permitted only for the labelled synthetic release.
       throw new ApiError(
         503,
         'PREDICTION_UNAVAILABLE',
@@ -240,7 +387,9 @@ export function createApiRouter({ store = getStore(), appConfig = config } = {})
       throw new ApiError(
         503,
         'ML_SERVICE_UNAVAILABLE',
-        'The simulation model service is unreachable. No estimate was produced.',
+        isObservedRelease
+          ? 'The observed model service is unreachable. No estimate was produced.'
+          : 'The simulation model service is unreachable. No estimate was produced.',
         { expose: true, details: { reason: error.message } },
       );
     }
@@ -250,13 +399,47 @@ export function createApiRouter({ store = getStore(), appConfig = config } = {})
       const message =
         result.body?.error?.message ||
         result.body?.reason ||
-        'The simulation model did not produce an estimate.';
+        (isObservedRelease
+          ? 'The observed model did not produce an estimate.'
+          : 'The simulation model did not produce an estimate.');
       throw new ApiError(
         result.status >= 400 && result.status < 600 ? result.status : 503,
         code,
         message,
         { expose: true },
       );
+    }
+
+    if (isObservedRelease) {
+      if (
+        result.body?.predictionStatus !== 'observed_historical' ||
+        result.body?.mode !== 'observed_historical' ||
+        result.body?.isSimulation !== false ||
+        result.body?.isSynthetic !== false
+      ) {
+        throw new ApiError(
+          503,
+          'PREDICTION_UNAVAILABLE',
+          'The model service did not return a labelled observed-historical response.',
+          { expose: true },
+        );
+      }
+      if (result.body?.releaseId !== meta.releaseId) {
+        throw new ApiError(
+          503,
+          'MODEL_RELEASE_MISMATCH',
+          'The observed model was evaluated on a different holdout release.',
+          { expose: true },
+        );
+      }
+      response.json({
+        ...result.body,
+        releaseId: meta.releaseId,
+        dataType: meta.dataType,
+        isSynthetic: false,
+        isSimulation: false,
+      });
+      return;
     }
 
     if (result.body?.isSimulation !== true || result.body?.mode !== 'simulation') {

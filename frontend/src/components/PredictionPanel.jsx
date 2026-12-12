@@ -41,8 +41,8 @@ function ServiceStatus({ mlHealth }) {
   return (
     <p>
       <StatusBadge tone="muted">ML SERVICE REACHABLE</StatusBadge>{' '}
-      <StatusBadge tone="muted">
-        REAL PREDICTION {data.ready?.ready ? 'READY' : 'DISABLED'}
+      <StatusBadge tone={data.ready?.ready ? 'observed' : 'muted'}>
+        OBSERVED PREDICTION {data.observed?.available ? 'AVAILABLE' : 'DISABLED'}
       </StatusBadge>{' '}
       <StatusBadge tone={data.simulation?.available ? 'synthetic' : 'muted'}>
         SIMULATION {data.simulation?.available ? 'AVAILABLE' : 'UNAVAILABLE'}
@@ -51,13 +51,15 @@ function ServiceStatus({ mlHealth }) {
   );
 }
 
-function UnavailablePanel({ meta, mlHealth, reasons }) {
+function UnavailablePanel({ meta, mlHealth, reasons, mode }) {
+  const observedReason = mlHealth.data?.observed?.reason;
   return (
     <>
       <div className="notice notice--warning">
-        <h3>No real prediction is shown</h3>
+        <h3>{mode === 'observed_historical' ? 'No observed estimate is shown' : 'No real prediction is shown'}</h3>
         <p>
           {meta?.predictionUnavailableReason ||
+            observedReason ||
             'No validated model is available. A delay estimate is withheld rather than derived from scheduled times.'}
         </p>
       </div>
@@ -65,11 +67,11 @@ function UnavailablePanel({ meta, mlHealth, reasons }) {
       <dl className="metric-grid">
         <div className="metric">
           <dt>Observed events</dt>
-          <dd>{meta?.observedEventCount ?? 0}</dd>
+          <dd>{formatCount(meta?.observedEventCount ?? 0)}</dd>
         </div>
         <div className="metric">
-          <dt>Real prediction available</dt>
-          <dd>{meta?.predictionAvailable ? 'Yes' : 'No'}</dd>
+          <dt>Observed prediction</dt>
+          <dd>{mlHealth.data?.observed?.available ? 'Available' : 'Disabled'}</dd>
         </div>
         <div className="metric">
           <dt>Simulation model</dt>
@@ -86,29 +88,39 @@ function UnavailablePanel({ meta, mlHealth, reasons }) {
       ) : null}
 
       <p className="panel__footnote">
-        The API returns HTTP 503 for every real prediction request until actual running
-        observations provide training labels and an evaluated real model artefact is registered.
+        The API returns HTTP 503 for prediction requests until an evaluated model exists for the
+        active release. Scheduled times are never substituted for observed labels.
       </p>
     </>
   );
 }
 
 export function PredictionPanel({ meta, mlHealth, routeId, direction, serviceDate }) {
+  const observed = mlHealth.data?.observed;
   const simulation = mlHealth.data?.simulation;
-  const simulationAvailable = Boolean(simulation?.available);
+  const isObservedRelease = meta?.dataType === 'observed';
+  const isSimulationRelease = !isObservedRelease && meta?.isSynthetic === true;
+  const mode = isObservedRelease
+    ? 'observed_historical'
+    : isSimulationRelease
+      ? 'simulation'
+      : 'scheduled';
+  const observedMode = mode === 'observed_historical';
+  const active = observedMode ? observed : isSimulationRelease ? simulation : null;
+  const modeAvailable = Boolean(active?.available);
   const filters = { routeId, direction, serviceDate };
 
   const firstPage = useApi(
     routeId
       ? `/api/v1/services${queryString({ ...filters, limit: PAGE_SIZE, offset: 0 })}`
       : null,
-    { enabled: simulationAvailable },
+    { enabled: modeAvailable },
   );
   const secondPage = useApi(
     routeId && firstPage.data?.pagination?.hasMore
       ? `/api/v1/services${queryString({ ...filters, limit: PAGE_SIZE, offset: PAGE_SIZE })}`
       : null,
-    { enabled: simulationAvailable },
+    { enabled: modeAvailable },
   );
 
   const serviceOptions = useMemo(() => {
@@ -141,7 +153,7 @@ export function PredictionPanel({ meta, mlHealth, routeId, direction, serviceDat
     selectedServiceId
       ? `/api/v1/services/${encodeURIComponent(selectedServiceId)}/events`
       : null,
-    { enabled: simulationAvailable && Boolean(selectedServiceId) },
+    { enabled: modeAvailable && Boolean(selectedServiceId) },
   );
 
   const stationOptions = useMemo(
@@ -185,8 +197,8 @@ export function PredictionPanel({ meta, mlHealth, routeId, direction, serviceDat
     }
   }
 
-  const metrics = simulation?.metrics;
-  const baselines = simulation?.baselines;
+  const metrics = active?.model?.metrics;
+  const baselines = active?.model?.baselines;
   const reasons = mlHealth.data?.ready?.reasons || [];
 
   return (
@@ -197,8 +209,8 @@ export function PredictionPanel({ meta, mlHealth, routeId, direction, serviceDat
             <p className="eyebrow">Decision support</p>
             <h2 id="prediction-heading">Delay prediction</h2>
           </div>
-          <StatusBadge tone={simulationAvailable ? 'synthetic' : 'muted'}>
-            {simulationAvailable ? 'SIMULATION' : 'UNAVAILABLE'}
+          <StatusBadge tone={!modeAvailable ? 'muted' : observedMode ? 'observed' : 'synthetic'}>
+            {!modeAvailable ? 'UNAVAILABLE' : observedMode ? 'OBSERVED HISTORICAL' : 'SIMULATION'}
           </StatusBadge>
         </div>
 
@@ -206,14 +218,19 @@ export function PredictionPanel({ meta, mlHealth, routeId, direction, serviceDat
           <LoadingBlock label="Checking model availability" rows={3} />
         ) : mlHealth.error ? (
           <ErrorState error={mlHealth.error} onRetry={mlHealth.reload} compact />
-        ) : simulationAvailable ? (
+        ) : modeAvailable ? (
           <>
             <div className="notice notice--warning">
-              <h3>Simulation only — not real Mumbai performance</h3>
-              <p>{simulation.notice}</p>
+              <h3>
+                {observedMode
+                  ? 'Retrospective historical estimate — not live'
+                  : 'Simulation only — not real Mumbai performance'}
+              </h3>
+              <p>{observedMode ? observed.notice : simulation.notice}</p>
               <p>
-                The model was trained on generated delay labels for this synthetic corridor. It
-                must not be used for travel decisions, operations, safety, or passenger information.
+                {observedMode
+                  ? 'The model was trained on third-party observed Mumbai EMU runs and evaluated on a later closed holdout. It must not be used for live travel decisions, operations, safety, or passenger information.'
+                  : 'The model was trained on generated delay labels for this synthetic corridor. It must not be used for travel decisions, operations, safety, or passenger information.'}
               </p>
             </div>
 
@@ -260,7 +277,13 @@ export function PredictionPanel({ meta, mlHealth, routeId, direction, serviceDat
                   stationOptions.length === 0
                 }
               >
-                {submitting ? 'Running simulation…' : 'Run simulation'}
+                {submitting
+                  ? observedMode
+                    ? 'Estimating…'
+                    : 'Running simulation…'
+                  : observedMode
+                    ? 'Estimate historical delay'
+                    : 'Run simulation'}
               </button>
             </form>
 
@@ -273,7 +296,7 @@ export function PredictionPanel({ meta, mlHealth, routeId, direction, serviceDat
 
             {submitError ? (
               <div className="notice notice--warning" role="alert">
-                <h3>Simulation did not run</h3>
+                <h3>{observedMode ? 'Estimate did not run' : 'Simulation did not run'}</h3>
                 <p>{submitError.message}</p>
               </div>
             ) : null}
@@ -281,7 +304,9 @@ export function PredictionPanel({ meta, mlHealth, routeId, direction, serviceDat
             {result ? (
               <div className="prediction-result" aria-live="polite">
                 <div>
-                  <p className="eyebrow">Simulated estimate</p>
+                  <p className="eyebrow">
+                    {result.isSimulation ? 'Simulated estimate' : 'Historical holdout estimate'}
+                  </p>
                   <p className="prediction-result__value">
                     {formatMinutes(result.prediction.delayMinutes)}
                   </p>
@@ -306,56 +331,63 @@ export function PredictionPanel({ meta, mlHealth, routeId, direction, serviceDat
                   </div>
                 </dl>
                 <p className="prediction-result__footnote">
-                  Error figures come from simulated held-out rows. They are not real-world
-                  accuracy and do not describe a confidence interval.
+                  {result.isSimulation
+                    ? 'Error figures come from simulated held-out rows. They are not real-world accuracy and do not describe a confidence interval.'
+                    : 'Error figures come from a chronological holdout of third-party observed labels. They are retrospective, not live accuracy, and do not describe a confidence interval.'}
                 </p>
               </div>
             ) : null}
 
             <dl className="metric-grid">
               <div className="metric">
-                <dt>Simulation holdout MAE</dt>
+                <dt>{observedMode ? 'Observed holdout MAE' : 'Simulation holdout MAE'}</dt>
                 <dd>{formatMinutes(metrics?.maeMinutes)}</dd>
               </div>
               <div className="metric">
                 <dt>Zero-delay baseline</dt>
-                <dd>{formatMinutes(baselines?.zeroDelayMaeMinutes)}</dd>
+                <dd>{formatMinutes(baselines?.zeroDelay ?? baselines?.zeroDelayMaeMinutes)}</dd>
               </div>
               <div className="metric">
                 <dt>Station/peak baseline</dt>
-                <dd>{formatMinutes(baselines?.stationPeakMedianMaeMinutes)}</dd>
+                <dd>
+                  {formatMinutes(
+                    baselines?.stationPeakMedian ?? baselines?.stationPeakMedianMaeMinutes,
+                  )}
+                </dd>
               </div>
               <div className="metric">
                 <dt>Model</dt>
                 <dd>
-                  {simulation.model?.name} {simulation.model?.version}
+                  {active.model?.name} {active.model?.version}
                 </dd>
               </div>
             </dl>
 
             <p className="panel__footnote">
-              The model uses scheduled timetable features only. Its margin over the
-              station/peak baseline is small; it does not use live positions, signalling, or
-              weather. 'Zero delay' is the scheduled time.
+              {observedMode
+                ? 'The model uses scheduled timetable features plus the train’s historical median delay. Its margin over the station/peak baseline is small; it does not use live positions, signalling, weather, or incident data.'
+                : 'The model uses scheduled timetable features only. Its margin over the station/peak baseline is small; it does not use live positions, signalling, or weather. \'Zero delay\' is the scheduled time.'}
             </p>
           </>
         ) : (
-          <UnavailablePanel meta={meta} mlHealth={mlHealth} reasons={reasons} />
+          <UnavailablePanel meta={meta} mlHealth={mlHealth} reasons={reasons} mode={mode} />
         )}
 
         <ServiceStatus mlHealth={mlHealth} />
       </section>
 
-      {simulationAvailable && Array.isArray(simulation?.limitations) && simulation.limitations.length > 0 ? (
+      {modeAvailable && Array.isArray(active?.limitations) && active.limitations.length > 0 ? (
         <section className="panel" aria-labelledby="simulation-limits-heading">
           <div className="section-heading">
             <div>
               <p className="eyebrow">Honest limits</p>
-              <h2 id="simulation-limits-heading">What this simulation does not show</h2>
+              <h2 id="simulation-limits-heading">
+                {observedMode ? 'What this historical model does not show' : 'What this simulation does not show'}
+              </h2>
             </div>
           </div>
           <ul className="reason-list">
-            {simulation.limitations.map((limitation) => (
+            {active.limitations.map((limitation) => (
               <li key={limitation}>{limitation}</li>
             ))}
           </ul>

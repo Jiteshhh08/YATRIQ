@@ -4,9 +4,13 @@
 release is the labelled **synthetic scheduled** Western Line fixture. A real
 **scheduled** Western Line release can be loaded locally with
 `DATA_RELEASE_PATH`; it uses the same contract and is still not observed data.
-There are no observed events, so delay analytics are empty and **real**
-predictions return `503`. A clearly labelled **simulation-only** model is
-available for the synthetic release only; see section 7 and
+A local **third-party observed** holdout can also be loaded; it populates
+observed events and delay analytics and may expose a retrospective
+`observed_historical` model. Neither observed nor simulated output is live or
+official. Real scheduled releases keep `predictionAvailable: false` and return
+`503` for prediction. A clearly labelled **simulation-only** model remains
+available for the synthetic release only; see section 7,
+[`OBSERVED_MODEL.md`](OBSERVED_MODEL.md), and
 [`SIMULATION_MODEL.md`](SIMULATION_MODEL.md).
 
 All routes are prefixed with `/api/v1` unless stated otherwise. JSON only.
@@ -17,7 +21,9 @@ Timestamps are ISO 8601 with an explicit offset; railway display time is
 
 - Scheduled, observed, predicted, and synthetic values are never merged in one
   field. Responses carry `dataType` and, where relevant, `observedEventCount`.
-- The release-level `dataType` is `synthetic_scheduled` or `scheduled`.
+- The release-level `dataType` is `synthetic_scheduled`, `scheduled`, or
+  `observed`. Observed releases set `isSynthetic: false` and use
+  `mode: "observed_historical"` for retrospective prediction.
 - Successful collection responses include enough metadata to tell whether a
   list is complete. The demo corridor is not the full Mumbai network.
 - Errors use one shape:
@@ -47,15 +53,21 @@ Optional `details` may accompany validation errors.
 
 ### `GET /api/v1/ml/health`
 
-Proxies the ML service `/health`, `/ready`, and `/simulation` endpoints. Returns
-HTTP 200 with `reachable: false` when the ML service is down, so the frontend can
-render an unavailable state instead of failing.
+Proxies the ML service `/health`, `/ready`, `/simulation`, and `/observed`
+endpoints. Returns HTTP 200 with `reachable: false` when the ML service is down,
+so the frontend can render an unavailable state instead of failing.
 
 ```json
 {
   "reachable": true,
-  "health": { "status": "ok", "service": "yatriq-ml-service", "simulationAvailable": true },
-  "ready": { "status": "not_ready", "ready": false, "reasons": ["..."] },
+  "health": {
+    "status": "ok",
+    "service": "yatriq-ml-service",
+    "activeMode": "simulation",
+    "simulationAvailable": true,
+    "observedAvailable": false
+  },
+  "ready": { "status": "ready", "ready": true, "mode": "simulation", "reasons": [] },
   "simulation": {
     "available": true,
     "mode": "simulation",
@@ -66,14 +78,22 @@ render an unavailable state instead of failing.
     "metrics": { "maeMinutes": 1.809, "rmseMinutes": 2.369, "sampleCount": 1110 },
     "notice": "SIMULATION ONLY..."
   },
+  "observed": {
+    "available": false,
+    "mode": "observed_historical",
+    "isSimulation": false,
+    "isSynthetic": false,
+    "reason": "No evaluated observed-model artefact is configured..."
+  },
   "error": null
 }
 ```
 
 `simulation.available` is `true` only when a simulation artefact and the
-matching synthetic release are loaded. A real release reports
-`available: false`, and this does not change `ready`. Real prediction stays
-disabled.
+matching synthetic release are loaded. `observed.available` is `true` only when
+an evaluated observed artefact matches the active third-party observed holdout
+release. `/health`, `/ready`, and `/model` reflect the active release; a real
+scheduled release reports prediction unavailable.
 
 ## 3. Release metadata
 
@@ -107,6 +127,14 @@ Returns release provenance, synthetic status, counts, checksum, and limitations.
   "limitations": ["..."]
 }
 ```
+
+An observed release uses `dataType: "observed"`, `isSynthetic: false`, a
+non-zero `observedEventCount`, and a GPL-3.0 third-party `source`. When an
+evaluated model matches it, metadata additionally carries
+`predictionAvailable: true`, `predictionMode: "observed_historical"`,
+`predictionNotice`, and a `predictionModel` summary with holdout metrics and
+baselines. Without a matching artefact, `predictionAvailable` stays `false` and
+`predictionUnavailableReason` explains why.
 
 ## 4. Network metadata
 
@@ -173,26 +201,47 @@ Query parameters:
 
 ### `GET /api/v1/services/:serviceId/events`
 
-Returns the ordered scheduled events. `observedEvents` is always `[]` and
-`observedEventCount` is `0` until validated observations exist.
+Returns the ordered scheduled events and any observed arrivals attached to
+them. For scheduled and synthetic releases, `observedEvents` is `[]` and
+`observedEventCount` is `0`. For an observed release, `observedEvents` contains
+only stops with a third-party reported actual arrival; missing values are not
+treated as on-time.
 
 ```json
 {
-  "serviceId": "SYN-WR-DOWN-0001",
-  "dataType": "synthetic_scheduled",
+  "serviceId": "OBS-90001-2026-08-23",
+  "dataType": "observed",
   "events": [
     {
       "stationId": "st-churchgate",
       "stationName": "Churchgate",
       "stationSequence": 1,
       "scheduledArrival": null,
-      "scheduledDeparture": "2026-12-14T04:10:07+05:30",
-      "dataType": "synthetic_scheduled"
+      "scheduledDeparture": "2026-08-23T05:00:00+05:30",
+      "dataType": "observed"
+    },
+    {
+      "stationId": "st-marine-lines",
+      "stationName": "Marine Lines",
+      "stationSequence": 2,
+      "scheduledArrival": "2026-08-23T05:02:00+05:30",
+      "scheduledDeparture": "2026-08-23T05:03:00+05:30",
+      "dataType": "observed",
+      "observedArrival": "2026-08-23T05:04:00+05:30",
+      "observedDelayMinutes": 2
     }
   ],
-  "observedEvents": [],
-  "observedEventCount": 0,
-  "notice": "These are scheduled times only..."
+  "observedEvents": [
+    {
+      "stationId": "st-marine-lines",
+      "stationName": "Marine Lines",
+      "stationSequence": 2,
+      "observedArrival": "2026-08-23T05:04:00+05:30",
+      "observedDelayMinutes": 2
+    }
+  ],
+  "observedEventCount": 1,
+  "notice": "Observed arrivals are third-party historical records..."
 }
 ```
 
@@ -246,8 +295,9 @@ delay metrics.
 
 `routeId` is required; optional `from` and `to` are dates.
 
-Because no observed events exist, the endpoint returns an explicit empty result
-rather than deriving delays from scheduled times:
+For a scheduled or synthetic release with no observed events, the endpoint
+returns an explicit empty result rather than deriving delays from scheduled
+times:
 
 ```json
 {
@@ -263,17 +313,46 @@ rather than deriving delays from scheduled times:
 }
 ```
 
+For an observed release, the endpoint summarises only stops with a reported
+third-party actual arrival. Missing observations are excluded, not treated as
+zero delay.
+
+```json
+{
+  "routeId": "wr-churchgate-andheri",
+  "dataType": "observed",
+  "available": true,
+  "sampleCount": 1638,
+  "observedEventCount": 1638,
+  "unit": "minutes",
+  "period": { "from": null, "to": null },
+  "metrics": { "meanDelay": 3.0, "medianDelay": 2.0, "p90Delay": 7.0 },
+  "byDirection": {
+    "down": { "sampleCount": 1207, "meanDelay": 3.1, "medianDelay": 2.0, "p90Delay": 7.0 },
+    "up": { "sampleCount": 431, "meanDelay": 2.9, "medianDelay": 3.0, "p90Delay": 7.0 }
+  },
+  "byStation": [
+    { "stationId": "st-bandra", "stationName": "Bandra", "sampleCount": 236, "meanDelay": 3.2, "medianDelay": 1.0, "p90Delay": 7.0 }
+  ],
+  "coverageNote": "Only stops with a third-party reported observation are included...",
+  "limitations": ["Third-party historical data, not an official railway record or a live feed.", "..."]
+}
+```
+
+Station-level samples are uneven. Small samples are weak evidence.
+
 ## 7. Prediction
 
-Two prediction modes are kept separate.
+Three prediction states are kept separate: unavailable, simulation-only, and
+retrospective observed-historical.
 
-### 7.1 Real prediction — disabled
+### 7.1 Official/live and real scheduled prediction — disabled
 
-Real-world delay prediction is unavailable because no validated actual-running
-labels or evaluated real model artefact exist. For a real `scheduled` release,
-`POST /api/v1/predictions/delay` returns HTTP `503` with
+Official or live delay prediction is unavailable because no field-validated
+actual-running labels or evaluated operational model artefact exist. For a real
+`scheduled` release, `POST /api/v1/predictions/delay` returns HTTP `503` with
 `PREDICTION_UNAVAILABLE` before calling the ML service. No estimate is
-fabricated.
+fabricated and scheduled times are never substituted for observations.
 
 ### 7.2 Simulation prediction — synthetic release only
 
@@ -324,9 +403,53 @@ Successful response (abridged):
 }
 ```
 
-The Express API re-checks `isSimulation` and `releaseId` before returning the
-result, and replaces the release identity with the active release. It never
-forwards a simulation response to a real release.
+The Express API re-checks `isSimulation`, `isSynthetic`, and `releaseId` before
+returning the result, and replaces the release identity with the active release.
+It never forwards a simulation response to a real or observed release.
+
+### 7.3 Observed-historical prediction — configured holdout only
+
+When the active release is a third-party observed holdout with
+`predictionAvailable: true` and `predictionMode: "observed_historical"`, the
+endpoint proxies the observed model. The response is retrospective, not live.
+
+```json
+{
+  "predictionStatus": "observed_historical",
+  "mode": "observed_historical",
+  "isSimulation": false,
+  "isSynthetic": false,
+  "isObserved": true,
+  "releaseId": "whereismytrain-wr-ccg-adh-holdout-2026-08-23-2026-08-31",
+  "target": {
+    "serviceId": "OBS-90427-2026-08-23",
+    "trainNumber": "90427",
+    "serviceDate": "2026-08-23",
+    "stationId": "st-andheri",
+    "stationName": "Andheri",
+    "stationSequence": 16,
+    "scheduledArrival": "2026-08-23T06:21:00+05:30"
+  },
+  "prediction": {
+    "delayMinutes": 2.6,
+    "predictedArrival": "2026-08-23T06:23:36+05:30"
+  },
+  "model": {
+    "name": "observed-median-delay",
+    "version": "1.0.0",
+    "metrics": { "maeMinutes": 2.559, "rmseMinutes": 5.276, "sampleCount": 1638 },
+    "baselines": { "zeroDelay": 2.987, "stationPeakMedian": 2.617 }
+  },
+  "notice": "RETROSPECTIVE HISTORICAL ESTIMATE...",
+  "limitations": ["..."]
+}
+```
+
+The Express API rejects an observed response unless `mode` and
+`predictionStatus` are `observed_historical`, `isSimulation` and `isSynthetic`
+are both `false`, and the release ID matches the active holdout. An observed
+release with prediction disabled returns `503`; it never falls back to the
+simulation model. See [`OBSERVED_MODEL.md`](OBSERVED_MODEL.md).
 
 Errors:
 
@@ -336,13 +459,16 @@ Errors:
 | Unknown service | `404 UNKNOWN_SERVICE` |
 | Station not on the service | `422 STATION_NOT_ON_SERVICE` |
 | Unsupported service date | `422 UNSUPPORTED_SERVICE_DATE` |
-| Real release | `503 PREDICTION_UNAVAILABLE` |
+| Origin station requested | `422 ORIGIN_NOT_PREDICTABLE` |
+| Real scheduled release | `503 PREDICTION_UNAVAILABLE` |
+| Observed release with prediction disabled | `503 PREDICTION_UNAVAILABLE` |
 | ML service down | `503 ML_SERVICE_UNAVAILABLE` |
 | Model/release mismatch | `503 MODEL_RELEASE_MISMATCH` |
 
 The ML service must refuse to produce a simulation result when the active
-release is missing, real, or different from the release the artefact was
-trained on.
+release is missing, real, observed, or different from the release the artefact
+was trained on. It must refuse an observed estimate when the artefact or release
+does not match or has not been evaluated.
 
 ## 8. Status codes
 
@@ -355,7 +481,7 @@ trained on.
 | 422 | Valid request but unsupported prediction context. |
 | 429 | Rate limit exceeded (120 requests/minute/client by default). |
 | 500 | Unexpected error; no stack trace or secret is returned. |
-| 503 | ML service unavailable, real prediction disabled, or simulation model/release mismatch. |
+| 503 | ML service unavailable, real scheduled prediction disabled, observed prediction disabled or mismatched, or simulation model/release mismatch. |
 
 ## 9. Safety rules
 
@@ -366,5 +492,9 @@ trained on.
 - Scheduled, observed, and predicted records remain separate in the API and the
   PostgreSQL schema.
 - Simulation predictions are accepted only for the labelled synthetic release.
-  They are marked `isSimulation`/`mode: "simulation"` and never replace real
-  prediction availability.
+  They are marked `isSimulation`/`mode: "simulation"` and never replace real or
+  observed prediction availability.
+- Observed-historical predictions are accepted only for the matching evaluated
+  holdout. They are marked `mode: "observed_historical"`, `isSimulation: false`,
+  and carry a retrospective-not-live notice. They are not official or live
+  railway information.

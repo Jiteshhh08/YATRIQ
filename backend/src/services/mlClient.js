@@ -30,18 +30,21 @@ export async function fetchMlHealth(appConfig) {
     requestJson(`${baseUrl}/health`, { timeoutMs: appConfig.mlTimeoutMs }),
     requestJson(`${baseUrl}/ready`, { timeoutMs: appConfig.mlTimeoutMs }),
     requestJson(`${baseUrl}/simulation`, { timeoutMs: appConfig.mlTimeoutMs }),
+    requestJson(`${baseUrl}/observed`, { timeoutMs: appConfig.mlTimeoutMs }),
   ]);
 
-  const [healthResult, readyResult, simulationResult] = results;
+  const [healthResult, readyResult, simulationResult, observedResult] = results;
   const health = healthResult.status === 'fulfilled' ? healthResult.value : null;
   const ready = readyResult.status === 'fulfilled' ? readyResult.value : null;
   const simulation = simulationResult.status === 'fulfilled' ? simulationResult.value : null;
+  const observed = observedResult.status === 'fulfilled' ? observedResult.value : null;
 
   return {
     reachable: Boolean(health?.ok),
     health: health?.body || null,
     ready: ready?.body || null,
     simulation: simulation?.ok ? simulation.body : null,
+    observed: observed?.ok ? observed.body : null,
     error:
       healthResult.status === 'rejected'
         ? errorMessage(healthResult.reason)

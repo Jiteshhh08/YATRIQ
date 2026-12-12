@@ -33,6 +33,12 @@ FEATURE_NAMES = (
     *(f"peak_station_{sequence}" for sequence in range(2, 17)),
 )
 
+# The observed model adds one leakage-safe feature: the historical median delay
+# for the same train number. Scheduled features remain in the same order so the
+# two contracts are easy to compare.
+OBSERVED_EXTRA_FEATURE_NAMES = ("train_median_delay_minutes",)
+OBSERVED_FEATURE_NAMES = FEATURE_NAMES + OBSERVED_EXTRA_FEATURE_NAMES
+
 # The generated fixture has 16 stations. This is a normalisation constant for
 # the feature only; it is not a claim about other corridors.
 REFERENCE_STATION_COUNT = 16

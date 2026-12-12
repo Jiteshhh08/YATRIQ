@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { App } from '../App.jsx';
-import { installFetchMock } from './fixtures.js';
+import { installFetchMock, installObservedFetchMock, installScheduledFetchMock } from './fixtures.js';
 
 function openTab(name) {
   fireEvent.click(screen.getByRole('tab', { name }));
@@ -101,8 +101,62 @@ describe('YATRIQ dashboard', () => {
     expect(
       screen.getAllByText(/No validated actual-running observations are configured/i).length,
     ).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Real prediction available')).toBeInTheDocument();
+    expect(screen.getByText('Observed prediction')).toBeInTheDocument();
     expect(screen.getAllByText('UNAVAILABLE').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('labels an observed historical release and explains the retrospective estimate', async () => {
+    installObservedFetchMock();
+    render(<App />);
+
+    expect(await screen.findByText('THIRD-PARTY OBSERVED (HISTORICAL)')).toBeInTheDocument();
+    expect(screen.getByText('1,638 OBSERVED EVENTS')).toBeInTheDocument();
+    expect(screen.getByText('HISTORICAL PREDICTION ENABLED')).toBeInTheDocument();
+    expect(screen.getAllByText(/not live/i).length).toBeGreaterThanOrEqual(1);
+
+    openTab('Prediction');
+
+    expect(
+      await screen.findByText('Retrospective historical estimate — not live'),
+    ).toBeInTheDocument();
+    const runButton = screen.getByRole('button', { name: 'Estimate historical delay' });
+    await waitFor(() => expect(runButton).toBeEnabled());
+    fireEvent.click(runButton);
+
+    expect(await screen.findByText('Historical holdout estimate')).toBeInTheDocument();
+    expect(screen.getAllByText('2.6 min').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/third-party observed labels/i).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('shows observed delay analytics for the historical holdout', async () => {
+    installObservedFetchMock();
+    render(<App />);
+    await screen.findByText('THIRD-PARTY OBSERVED (HISTORICAL)');
+
+    openTab('Analytics');
+
+    expect(await screen.findByText('Delay analytics')).toBeInTheDocument();
+    expect(screen.getByText('OBSERVED')).toBeInTheDocument();
+    expect(screen.getByText(/not live or official/i)).toBeInTheDocument();
+    expect(screen.getByText('Bandra')).toBeInTheDocument();
+    expect(screen.getAllByText('1,638').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('never offers the simulation model for a real scheduled release', async () => {
+    installScheduledFetchMock();
+    render(<App />);
+    await screen.findByText('SCHEDULED DATA');
+
+    openTab('Prediction');
+
+    expect(await screen.findByText('No real prediction is shown')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Run simulation' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Simulation only — not real Mumbai performance'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getAllByText(/No validated actual-running observations/i).length,
+    ).toBeGreaterThanOrEqual(1);
   });
 
   it('lists provenance and limitations', async () => {

@@ -14,7 +14,9 @@ export function ServiceDetail({ serviceId, detail, onClose }) {
     <aside className="detail-card" aria-label="Service detail">
       <div className="detail-card__header">
         <div>
-          <p className="eyebrow">Scheduled service</p>
+          <p className="eyebrow">
+            {detail.data?.dataType === 'observed' ? 'Observed historical service' : 'Scheduled service'}
+          </p>
           <h3>{serviceId}</h3>
         </div>
         <button type="button" className="button button--ghost" onClick={onClose} aria-label="Close service detail">
@@ -28,7 +30,9 @@ export function ServiceDetail({ serviceId, detail, onClose }) {
       {detail.data ? (
         <>
           <p className="detail-card__meta">
-            <StatusBadge tone="scheduled">{detail.data.dataType}</StatusBadge>{' '}
+            <StatusBadge tone={detail.data.dataType === 'observed' ? 'observed' : 'scheduled'}>
+              {detail.data.dataType}
+            </StatusBadge>{' '}
             {directionLabel(detail.data.direction, detail.data.towards)} · {detail.data.serviceDate}
           </p>
           <p className="detail-card__notice">{detail.data.notice}</p>
@@ -58,6 +62,16 @@ export function ServiceDetail({ serviceId, detail, onClose }) {
                       </time>
                     </dd>
                   </div>
+                  {event.observedDelayMinutes !== null && event.observedDelayMinutes !== undefined ? (
+                    <div>
+                      <dt>Obs</dt>
+                      <dd>
+                        {event.observedArrival ? formatTime(event.observedArrival) : '—'}
+                        {' · '}
+                        {formatMinutes(event.observedDelayMinutes)}
+                      </dd>
+                    </div>
+                  ) : null}
                 </dl>
               </li>
             ))}

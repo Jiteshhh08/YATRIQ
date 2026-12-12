@@ -23,3 +23,4 @@ data/observations/*
 data/simulation/*
 !data/simulation/README.md
 !data/simulation/metadata.json
+ml-service/artifacts/observed_*

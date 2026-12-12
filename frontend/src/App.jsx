@@ -66,7 +66,9 @@ function Overview({ schedule, stations, meta, direction, routeName }) {
             <p className="eyebrow">Planned service</p>
             <h2 id="overview-heading">{routeName || 'Corridor'}</h2>
           </div>
-          <StatusBadge tone="scheduled">{directionLabel(direction)}</StatusBadge>
+          <StatusBadge tone={meta?.dataType === 'observed' ? 'observed' : 'scheduled'}>
+            {directionLabel(direction)}
+          </StatusBadge>
         </div>
 
         <dl className="kpi-grid">
@@ -93,8 +95,12 @@ function Overview({ schedule, stations, meta, direction, routeName }) {
           <Kpi
             label="Observed events"
             value={formatCount(meta?.observedEventCount)}
-            hint="No actual running data"
-            tone="warning"
+            hint={
+              meta?.dataType === 'observed'
+                ? 'Third-party historical arrivals'
+                : 'No actual running data'
+            }
+            tone={meta?.dataType === 'observed' ? 'default' : 'warning'}
           />
         </dl>
 
@@ -133,16 +139,20 @@ function Timetable({
   detail,
   routeName,
   direction,
+  dataType,
 }) {
+  const observed = dataType === 'observed';
   return (
     <div className="timetable-layout">
       <section className="panel panel--wide" aria-labelledby="timetable-heading">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Scheduled timetable</p>
+            <p className="eyebrow">{observed ? 'Observed historical services' : 'Scheduled timetable'}</p>
             <h2 id="timetable-heading">{routeName || 'Services'}</h2>
           </div>
-          <StatusBadge tone="scheduled">{directionLabel(direction)}</StatusBadge>
+          <StatusBadge tone={observed ? 'observed' : 'scheduled'}>
+            {directionLabel(direction)}
+          </StatusBadge>
         </div>
 
         {services.loading && !pagination ? (
@@ -265,7 +275,11 @@ export function App() {
           <p className="brand__mark">YATRIQ</p>
           <p className="brand__subtitle">Mumbai suburban railway delay intelligence · research prototype</p>
         </div>
-        <p className="app-header__note">Scheduled timetables only · Not a live train tracker</p>
+        <p className="app-header__note">
+          {meta.data?.dataType === 'observed'
+            ? 'Third-party historical observations · Not live · Not official'
+            : 'Scheduled timetables only · Not a live train tracker'}
+        </p>
       </header>
 
       <main>
@@ -309,6 +323,7 @@ export function App() {
               detail={detail}
               routeName={activeRoute?.name}
               direction={direction}
+              dataType={meta.data.dataType}
             />
           ) : null}
 
@@ -329,8 +344,9 @@ export function App() {
 
         {activeTab !== 'overview' && activeTab !== 'timetable' ? null : (
           <p className="app-note">
-            Every time shown is a planned value from the release. Selecting a service never implies
-            it ran on time.
+            {meta.data?.dataType === 'observed'
+              ? 'Observed arrivals are third-party historical records. A missing observed value means no report was available, not that the train ran on time.'
+              : 'Every time shown is a planned value from the release. Selecting a service never implies it ran on time.'}
           </p>
         )}
       </main>

@@ -45,10 +45,15 @@ descriptive/simulation work.
 implemented. The committed release is the labelled synthetic fixture; an
 optional real **scheduled** release for Churchgate–Virar (29 stations, 1,246
 services) can be built locally from the official Western Railway PTT 78 PDFs.
-It stays Git-ignored because redistribution terms are unclear. No observed
-events exist. The PostgreSQL schema and seed/loader are delivered in
-`database/migrations/` and `backend/scripts/`, with integration tests that run
-when `TEST_DATABASE_URL` is set.
+It stays Git-ignored because redistribution terms are unclear. A third-party
+**observed** holdout for Churchgate–Andheri can also be built locally from
+`yadavsaurabh/indian-railways-runs` (GPL-3.0); its raw data, release, and model
+artefact are Git-ignored. That source is not official and does not satisfy the
+field-validation gate, so the observed-events import checkbox stays open. The
+PostgreSQL schema and seed/loader are delivered in `database/migrations/` and
+`backend/scripts/`, with integration tests that run when `TEST_DATABASE_URL` is
+set. The database schema still has no observed seed data; observed releases are
+file-mode only.
 
 ## Phase 2 --- Analytics baseline
 
@@ -61,28 +66,46 @@ when `TEST_DATABASE_URL` is set.
 **Exit condition:** baseline results on a held-out period.
 
 **Progress note:** scheduled service summaries (span, headway, journey time,
-departures by hour) are calculated by the API. Delay summaries, baselines, and
-splits remain blocked because no observed labels exist.
+departures by hour) are calculated by the API. Observed-delay summaries are
+implemented for observed releases: the local third-party holdout populates
+per-direction and per-station delay statistics, with coverage and small-sample
+caveats. The committed synthetic release has no observed events, so its delay
+endpoint stays explicitly empty. Chronological train/validation/test splits and
+documented baselines are implemented only for the local third-party observed
+path and the simulation; they do not satisfy the official field-validation gate.
 
 ## Phase 3 --- First ML model
 
-**Status: BLOCKED for real prediction.** No validated actual-running labels
-exist, so no real model is trained. `ml-service/app/training.py` reports the
-blocker and rejects scheduled or synthetic rows as real targets. A separate
-simulation-only model demonstrates the pipeline on generated labels and never
-applies to a real release. See [`PHASE_4_STATUS.md`](PHASE_4_STATUS.md) and
-[`SIMULATION_MODEL.md`](SIMULATION_MODEL.md).
+**Status: BLOCKED for official/live prediction.** No field-validated
+actual-running labels exist, so no official or live model is trained.
+`ml-service/app/training.py` reports the blocker and rejects scheduled or
+synthetic rows as real targets. A separate simulation-only model demonstrates
+the pipeline on generated labels and never applies to a real release. A separate
+local-only retrospective model trains on third-party observed data
+(`yadavsaurabh/indian-railways-runs`, GPL-3.0) and is evaluated on a later
+holdout; it is not official, not live, and its artefacts are Git-ignored. See
+[`PHASE_4_STATUS.md`](PHASE_4_STATUS.md), [`SIMULATION_MODEL.md`](SIMULATION_MODEL.md),
+and [`OBSERVED_MODEL.md`](OBSERVED_MODEL.md).
 
--   [ ] Train a simple real-world regression model.
+-   [ ] Train a simple official/field-validated regression model.
 -   [x] Train a simulation-only model on generated labels.
--   [ ] Compare a real model against baselines.
+-   [x] Train a local-only retrospective model on third-party observed labels.
+-   [ ] Compare an official model against baselines.
 -   [x] Compare the simulation model against zero, median, and
     station/peak baselines.
--   [ ] Analyse real error by station and time bucket.
+-   [x] Compare the third-party observed model against zero, global-median, and
+    station/peak baselines on a chronological holdout.
+-   [ ] Analyse official observed error by station and time bucket.
+-   [x] Analyse third-party observed error by station and time bucket, with
+    coverage caveats.
 -   [x] Save and validate the simulation model artefact and feature schema.
+-   [x] Save and validate the local-only observed model artefact and feature
+    schema.
 -   [x] Expose simulation inference through FastAPI for the synthetic
     release only.
+-   [x] Expose retrospective observed inference for the matching local holdout.
 -   [x] Add model version and simulation-data provenance metadata.
+-   [x] Add model version and third-party observed-data provenance metadata.
 
 **Exit condition:** candidate model demonstrably improves on a baseline,
 or a clear report explains why it does not.
@@ -90,9 +113,13 @@ or a clear report explains why it does not.
 **Progress note (2026-12-12):** the simulation model is a dependency-free
 ridge regression trained on 3,720 generated observations with a chronological,
 service-grouped holdout. It improves on the zero-delay baseline. Those metrics
-measure recovery of the simulation only; they are not real accuracy. Real
-training remains blocked, and first-party observation collection is prepared
-but not started.
+measure recovery of the simulation only; they are not real accuracy. The
+third-party observed model is a dependency-free L1/IRLS median regression
+trained on 39,429 reported actual arrivals and evaluated on 1,638 holdout rows:
+MAE 2.559 minutes versus 2.617 for the station/peak baseline, a 2.22% margin.
+The improvement is real but small, and the data is not official. Official
+training remains blocked, and first-party observation collection is prepared but
+not started.
 
 ## Phase 4 --- Web application
 
@@ -107,13 +134,16 @@ but not started.
 limitations.
 
 **Progress note:** the React dashboard in `frontend/` renders release
-provenance, the synthetic/scheduled banner, corridor and station order, planned
-departures, paginated services with scheduled events, and explicit
-"not available" states for real delay analytics and predictions. A separate
-Prediction panel exposes the simulation-only demo for the synthetic release,
-with prominent warnings and holdout metrics labelled as simulation results. The
-historical delay dashboard and any real prediction display stay blocked until
-observed labels and an evaluated real model exist.
+provenance, the synthetic/scheduled/observed banner, corridor and station order,
+planned departures, paginated services with scheduled events, and explicit
+"not available" states for unsupported delay analytics and predictions. A
+separate Prediction panel exposes the simulation-only demo for the synthetic
+release, with prominent warnings and holdout metrics labelled as simulation
+results. For a local third-party observed holdout it renders observed delay
+statistics and a retrospective `observed_historical` estimate with holdout
+metrics and a not-live warning. Official observed data and an official
+prediction display remain blocked until field-validated labels and an evaluated
+official model exist.
 
 ## Phase 5 --- Advanced analysis
 

@@ -208,6 +208,131 @@ export const mlHealth = {
   error: null,
 };
 
+export const observedMeta = {
+  releaseId: 'whereismytrain-wr-ccg-adh-holdout-2026-08-23-2026-08-31',
+  schemaVersion: '1.0.0',
+  generatedAt: '2026-12-12T00:00:00+05:30',
+  dataType: 'observed',
+  dataTypeLabel: 'Third-party observed running (historical, not live)',
+  isSynthetic: false,
+  timetableVersion: 'whereismytrain-live-status-cache',
+  serviceDates: ['2026-08-23'],
+  observedEventCount: 1638,
+  predictionAvailable: true,
+  predictionUnavailableReason: null,
+  predictionMode: 'observed_historical',
+  predictionNotice:
+    'Retrospective estimate on a historical run, trained on third-party observed data.',
+  counts: {
+    rowCount: 9152,
+    serviceCount: 572,
+    stationCount: 16,
+    routeCount: 1,
+    observedEventCount: 1638,
+  },
+  qualityStatus: 'passed_with_warnings',
+  datasetChecksum: 'b'.repeat(64),
+  source: {
+    sourceId: 'whereismytrain-hf-indian-railways-runs',
+    publisher:
+      'Independent third-party dataset yadavsaurabh/indian-railways-runs, harvested from whereismytrain.in.',
+    provenance: 'Stop-level actual arrivals from a public live_status cache.',
+    licence: 'GPL-3.0; raw data and derived release kept out of the repository.',
+    geographicCoverage: 'Churchgate–Andheri, Western Line, Mumbai.',
+    timeRange: 'Service dates 2026-08-23 to 2026-08-31.',
+    granularity: 'Stop-level actual arrival to the minute.',
+    actualOrScheduled: 'observed',
+    retrievedOn: '2026-12-12',
+  },
+  limitations: [
+    'Third-party historical data, not official or live.',
+    'Coverage is partial and uneven.',
+  ],
+};
+
+export const observedDelays = {
+  routeId: 'wr-churchgate-andheri',
+  dataType: 'observed',
+  available: true,
+  sampleCount: 1638,
+  observedEventCount: 1638,
+  unit: 'minutes',
+  period: { from: null, to: null },
+  metrics: { meanDelay: 3, medianDelay: 2, p90Delay: 7 },
+  byDirection: {
+    down: { sampleCount: 900, meanDelay: 3.1, medianDelay: 2, p90Delay: 7 },
+    up: { sampleCount: 738, meanDelay: 2.9, medianDelay: 2, p90Delay: 7 },
+  },
+  byStation: [
+    {
+      stationId: 'st-bandra',
+      stationName: 'Bandra',
+      sampleCount: 660,
+      meanDelay: 3.2,
+      medianDelay: 2,
+      p90Delay: 7,
+    },
+  ],
+  coverageNote: 'Only stops with a third-party reported observation are included.',
+  limitations: ['Third-party historical data.'],
+};
+
+export const observedMlHealth = {
+  reachable: true,
+  health: { status: 'ok', service: 'yatriq-ml-service' },
+  ready: { status: 'ready', ready: true, reasons: [] },
+  simulation: null,
+  observed: {
+    available: true,
+    mode: 'observed_historical',
+    isSimulation: false,
+    isSynthetic: false,
+    releaseId: 'whereismytrain-wr-ccg-adh-holdout-2026-08-23-2026-08-31',
+    model: {
+      name: 'observed-median-delay',
+      version: '1.0.0',
+      metrics: {
+        maeMinutes: 2.559,
+        rmseMinutes: 5.276,
+        sampleCount: 1638,
+      },
+      baselines: { zeroDelay: 2.987, stationPeakMedian: 2.617 },
+    },
+    limitations: ['Third-party historical data; not live.'],
+    notice: 'RETROSPECTIVE HISTORICAL ESTIMATE.',
+  },
+  error: null,
+};
+
+export const observedPrediction = {
+  predictionStatus: 'observed_historical',
+  mode: 'observed_historical',
+  isSimulation: false,
+  isSynthetic: false,
+  releaseId: 'whereismytrain-wr-ccg-adh-holdout-2026-08-23-2026-08-31',
+  target: {
+    serviceId: 'OBS-90427-2026-08-23',
+    serviceDate: '2026-08-23',
+    stationId: 'st-andheri',
+    stationName: 'Andheri',
+    stationSequence: 2,
+    scheduledArrival: '2026-12-14T05:00:07+05:30',
+    scheduledDeparture: null,
+  },
+  prediction: {
+    delayMinutes: 2.6,
+    predictedArrival: '2026-12-14T05:02:43+05:30',
+  },
+  model: {
+    name: 'observed-median-delay',
+    version: '1.0.0',
+    metrics: { maeMinutes: 2.559, rmseMinutes: 5.276, sampleCount: 1638 },
+  },
+  baselines: { zeroDelayMaeMinutes: 2.987, stationPeakMedianMaeMinutes: 2.617 },
+  notice: 'RETROSPECTIVE HISTORICAL ESTIMATE.',
+  limitations: ['Third-party historical data.'],
+};
+
 export const prediction = {
   predictionStatus: 'simulation',
   mode: 'simulation',
@@ -301,6 +426,139 @@ export function installFetchMock({ failures = {}, simulationAvailable = true } =
 
     if (path.endsWith('/stations')) return jsonResponse(stations);
     if (/^\/api\/v1\/services\/[^/]+\/events$/.test(path)) return jsonResponse(events);
+    if (table[path]) return jsonResponse(table[path]);
+
+    throw new Error(`Unhandled API path in test: ${path}`);
+  };
+
+  return global.fetch;
+}
+
+export function installScheduledFetchMock() {
+  const scheduledMeta = {
+    ...meta,
+    releaseId: 'wr-test-scheduled',
+    dataType: 'scheduled',
+    dataTypeLabel: 'SCHEDULED timetable (not observed)',
+    isSynthetic: false,
+    timetableVersion: 'wr-test',
+    observedEventCount: 0,
+    predictionAvailable: false,
+    predictionUnavailableReason:
+      'No validated actual-running observations are configured. A delay model cannot be served.',
+    counts: { ...meta.counts, observedEventCount: 0 },
+    source: {
+      ...meta.source,
+      sourceId: 'wr-test',
+      publisher: 'Test fixture timetable',
+      provenance: 'Scheduled times only.',
+      licence: 'Test fixture.',
+    },
+  };
+  const table = {
+    '/api/v1/meta': scheduledMeta,
+    '/api/v1/routes': { ...routes, dataType: 'scheduled', isSynthetic: false },
+    '/api/v1/services': { ...services, dataType: 'scheduled' },
+    '/api/v1/analytics/schedule': {
+      ...schedule,
+      dataType: 'scheduled',
+      observedEventCount: 0,
+    },
+    '/api/v1/analytics/delays': {
+      ...delays,
+      available: false,
+      sampleCount: 0,
+      observedEventCount: 0,
+      metrics: { meanDelay: null, medianDelay: null, p90Delay: null },
+      reason:
+        'No validated actual-running observations are configured. Delay statistics are withheld.',
+    },
+    '/api/v1/ml/health': mlHealth,
+  };
+
+  global.fetch = async (input, init = {}) => {
+    const path = new URL(String(input), 'http://localhost').pathname;
+    const method = init.method || 'GET';
+
+    if (path === '/api/v1/predictions/delay' && method === 'POST') {
+      return jsonResponse(
+        {
+          error: {
+            code: 'PREDICTION_UNAVAILABLE',
+            message:
+              'Real delay prediction requires validated observed labels and an evaluated model.',
+          },
+        },
+        503,
+      );
+    }
+
+    if (path.endsWith('/stations')) {
+      return jsonResponse({ ...stations, dataType: 'scheduled' });
+    }
+    if (/^\/api\/v1\/services\/[^/]+\/events$/.test(path)) {
+      return jsonResponse({ ...events, dataType: 'scheduled', observedEvents: [] });
+    }
+    if (table[path]) return jsonResponse(table[path]);
+
+    throw new Error(`Unhandled API path in test: ${path}`);
+  };
+
+  return global.fetch;
+}
+
+export function installObservedFetchMock({ observedAvailable = true } = {}) {
+  const health = observedAvailable
+    ? observedMlHealth
+    : {
+        ...observedMlHealth,
+        ready: { status: 'not_ready', ready: false, reasons: ['Observed model unavailable.'] },
+        observed: {
+          available: false,
+          mode: 'observed_historical',
+          isSimulation: false,
+          isSynthetic: false,
+          reason: 'No evaluated observed model artefact is registered for this release.',
+        },
+      };
+  const table = {
+    '/api/v1/meta': observedMeta,
+    '/api/v1/routes': { ...routes, dataType: 'observed', isSynthetic: false },
+    '/api/v1/services': { ...services, dataType: 'observed' },
+    '/api/v1/analytics/schedule': {
+      ...schedule,
+      dataType: 'observed',
+      observedEventCount: 1638,
+    },
+    '/api/v1/analytics/delays': observedDelays,
+    '/api/v1/ml/health': health,
+  };
+
+  global.fetch = async (input, init = {}) => {
+    const path = new URL(String(input), 'http://localhost').pathname;
+    const method = init.method || 'GET';
+
+    if (path === '/api/v1/predictions/delay' && method === 'POST') {
+      if (!observedAvailable) {
+        return jsonResponse(
+          {
+            error: {
+              code: 'PREDICTION_UNAVAILABLE',
+              message: 'Observed predictions are not available for this release.',
+            },
+          },
+          503,
+        );
+      }
+      return jsonResponse(observedPrediction);
+    }
+
+    if (path.endsWith('/stations')) {
+      return jsonResponse({ ...stations, dataType: 'observed' });
+    }
+    if (/^\/api\/v1\/services\/[^/]+\/events$/.test(path)) {
+      return jsonResponse({ ...events, dataType: 'observed' });
+    }
     if (table[path]) return jsonResponse(table[path]);
 
     throw new Error(`Unhandled API path in test: ${path}`);

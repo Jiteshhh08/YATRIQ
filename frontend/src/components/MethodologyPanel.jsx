@@ -15,6 +15,7 @@ export function MethodologyPanel({ meta }) {
 
   const source = meta.source || {};
   const counts = meta.counts || {};
+  const observed = meta.dataType === 'observed';
 
   return (
     <div className="stack stack--loose">
@@ -24,8 +25,8 @@ export function MethodologyPanel({ meta }) {
             <p className="eyebrow">Data provenance</p>
             <h2 id="provenance-heading">Where this data comes from</h2>
           </div>
-          <StatusBadge tone={meta.isSynthetic ? 'synthetic' : 'scheduled'}>
-            {meta.isSynthetic ? 'SYNTHETIC' : 'SCHEDULED'}
+          <StatusBadge tone={observed ? 'observed' : meta.isSynthetic ? 'synthetic' : 'scheduled'}>
+            {observed ? 'THIRD-PARTY OBSERVED' : meta.isSynthetic ? 'SYNTHETIC' : 'SCHEDULED'}
           </StatusBadge>
         </div>
 
@@ -75,7 +76,7 @@ export function MethodologyPanel({ meta }) {
             <dd>{formatCount(counts.rowCount)}</dd>
           </div>
           <div className="metric">
-            <dt>Observed events</dt>
+            <dt>{observed ? 'Observed arrival labels' : 'Observed events'}</dt>
             <dd>{formatCount(counts.observedEventCount)}</dd>
           </div>
         </dl>
@@ -101,7 +102,11 @@ export function MethodologyPanel({ meta }) {
 
         <ul className="reason-list">
           <li>No live train positions, signalling feeds, or infrastructure integration.</li>
-          <li>No delay, reliability, or punctuality claims from scheduled times.</li>
+          <li>
+            {observed
+              ? 'Observed delays are third-party historical records, not official or live data.'
+              : 'No delay, reliability, or punctuality claims from scheduled times.'}
+          </li>
           <li>No full-network coverage: only the corridor present in this release.</li>
         </ul>
       </section>

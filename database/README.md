@@ -44,7 +44,9 @@ npm test
 - `model_versions.data_type` is constrained to `observed`, so a synthetic model
   cannot be registered.
 - A data release is either `scheduled` or `synthetic_scheduled`; observed data
-  is stored separately rather than merged into the timetable.
+  is stored separately rather than merged into the timetable. A third-party
+  observed holdout used for retrospective evaluation is loaded in file mode
+  only and is not seeded into the database.
 - `predictions` references a registered model version, so no prediction can be
   stored without one.
 

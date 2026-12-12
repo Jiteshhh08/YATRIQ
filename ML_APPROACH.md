@@ -137,3 +137,31 @@ data.
 Details and current holdout numbers are in
 [`SIMULATION_MODEL.md`](SIMULATION_MODEL.md). The real Phase 4 gate in sections
 1–9 is unchanged.
+
+## 13. Third-party observed historical track
+
+A separate research path uses a real third-party observed dataset to test whether
+a model can beat simple baselines. It does not satisfy the field-validation gate
+and is not live.
+
+- Source: `yadavsaurabh/indian-railways-runs` (GPL-3.0), an independent
+  collection from a public `live_status` cache, not an official railway feed.
+- Labels: only stops with `reported == 1` and a parseable actual arrival. Blank
+  actuals are absence of evidence. Target is
+  `max(0, actual arrival - scheduled arrival)`.
+- Cleaning: the origin is excluded; actuals must not precede the scheduled origin
+  departure, must be monotonic, and must pass delay and segment-jump guards.
+  Rejected values are counted, not imputed.
+- Split: train `2026-01-01`–`2026-08-22`, chronological holdout
+  `2026-08-23`–`2026-08-31`. Train medians are computed from training rows only
+  (leave-one-out inside training), so the holdout feature is leakage-safe.
+- Model: dependency-free L1/IRLS median regression over the scheduled feature
+  contract plus the train's historical median delay.
+- Result: holdout MAE 2.559 minutes versus 2.617 for station/peak median and
+  2.987 for zero delay on 1,638 labels. The 2.22% improvement is real but small.
+- Serving: only for the matching observed holdout with an evaluated artefact.
+  Responses are `mode: observed_historical` and explicitly retrospective. Real
+  scheduled releases remain unavailable.
+
+Raw data, derived releases, and the model artefact stay Git-ignored pending a
+licensing decision. Details are in [`OBSERVED_MODEL.md`](OBSERVED_MODEL.md).

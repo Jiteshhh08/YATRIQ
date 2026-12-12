@@ -64,10 +64,15 @@ Keep training and evaluation as separate offline jobs.
 Initial model scope: estimate delay at a target station/section for a
 train run, using only features that are available at prediction time.
 
-Real prediction remains disabled until observed labels exist. A separate
-simulation-only artefact may be loaded for the labelled synthetic release; every
-such response is marked `isSimulation` and the service refuses a real or
-mismatched release. See [`SIMULATION_MODEL.md`](SIMULATION_MODEL.md).
+Real prediction remains disabled until field-validated observed labels exist. A
+separate simulation-only artefact may be loaded for the labelled synthetic
+release; every such response is marked `isSimulation` and the service refuses a
+real or mismatched release. A third-party observed holdout may load a
+retrospective artefact; every such response is marked
+`mode: observed_historical` and `isObserved`, and the service refuses a
+scheduled, synthetic, or mismatched release. See
+[`SIMULATION_MODEL.md`](SIMULATION_MODEL.md) and
+[`OBSERVED_MODEL.md`](OBSERVED_MODEL.md).
 
 ### 3.4 Database --- PostgreSQL
 

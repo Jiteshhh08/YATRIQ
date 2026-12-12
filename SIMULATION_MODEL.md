@@ -15,10 +15,14 @@ real accuracy, punctuality, or reliability.
 
 ## 1. Why a simulation exists
 
-The Phase 0 audit returned **NO-GO** for supervised Mumbai suburban delay
-prediction because no permitted, validated actual-running observations were
-found. Real prediction remains blocked: the committed release has
-`observedEventCount: 0` and `predictionAvailable: false`.
+The Phase 0 audit returned **NO-GO** for official supervised Mumbai suburban
+delay prediction because no permitted, field-validated actual-running
+observations were found. Official prediction remains blocked: the committed
+release has `observedEventCount: 0` and `predictionAvailable: false`. A separate
+local-only retrospective path evaluates a third-party observed dataset; it is not
+official, not live, and is documented in
+[`OBSERVED_MODEL.md`](OBSERVED_MODEL.md). It does not use or alter this
+simulation.
 
 The project owner cannot run a field-observation pilot. The approved fallback
 is a clearly separated simulation demo:
@@ -143,11 +147,12 @@ ML service (`ml-service/app/main.py`):
 
 | Endpoint | Behaviour |
 | --- | --- |
-| `GET /health` | `status: ok`; `simulationAvailable` boolean. |
-| `GET /ready` | HTTP 503: real prediction remains `not_ready`; includes `simulationReady`. |
-| `GET /model` | `predictionAvailable: false`; includes the simulation status separately. |
+| `GET /health` | `status: ok`; `activeMode`; `simulationAvailable` and `observedAvailable` booleans. |
+| `GET /ready` | Mode-aware: 200 `ready` for the active synthetic release when the simulation model matches; 503 for a real scheduled release or a configured mode whose model is unavailable. |
+| `GET /model` | Reflects the active release: simulation availability for a synthetic release, observed status for a configured observed holdout, and `predictionAvailable: false` for a real scheduled release. |
 | `GET /simulation` | Simulation model status, metrics, baselines, limitations. |
-| `POST /predict` | 200 with a labelled simulation result for the synthetic release; 503 for a real/missing release or when model and release do not match. |
+| `GET /observed` | Retrospective observed model status and metrics. |
+| `POST /predict` | 200 with a labelled simulation result for the synthetic release; 200 with `mode: observed_historical` for a matching observed holdout; 503 for a real/missing release or a model–release mismatch. |
 
 Express API:
 
@@ -219,6 +224,8 @@ npm run build
   information.
 - Do not present simulation metrics as real-world accuracy.
 - Do not enable this path for a real timetable release.
-- Real prediction requires validated actual-running labels, a chronological or
-  train-run-aware evaluation, and a reviewed model artefact. Until then the
-  release stays `predictionAvailable: false` and real prediction returns 503.
+- Real prediction requires field-validated actual-running labels, a
+  chronological or train-run-aware evaluation, and a reviewed model artefact.
+  Until then a real scheduled release stays `predictionAvailable: false` and
+  real prediction returns 503. The third-party retrospective path does not meet
+  this bar.

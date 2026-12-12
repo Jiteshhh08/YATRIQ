@@ -17,22 +17,23 @@ def test_health_is_ok():
     assert body["simulationAvailable"] is True
 
 
-def test_readiness_keeps_real_prediction_disabled():
+def test_readiness_reports_simulation_mode_for_the_synthetic_release():
     response = client.get("/ready")
-    assert response.status_code == 503
+    assert response.status_code == 200
     body = response.json()
-    assert body["ready"] is False
-    assert body["simulationReady"] is True
-    assert len(body["reasons"]) == 2
+    assert body["ready"] is True
+    assert body["mode"] == "simulation"
+    assert body["observedReady"] is False
 
 
 def test_model_info_is_honest_about_simulation():
     response = client.get("/model")
     assert response.status_code == 200
     body = response.json()
-    assert body["predictionAvailable"] is False
-    assert body["model"] is None
-    assert "observed" in body["reason"].lower()
+    assert body["predictionAvailable"] is True
+    assert body["mode"] == "simulation"
+    assert body["predictionStatus"] == "simulation"
+    assert body["observed"]["available"] is False
     assert body["simulation"]["available"] is True
     assert body["simulation"]["isSimulation"] is True
 

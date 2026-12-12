@@ -1,12 +1,14 @@
 # Phase 4 — Delay Model Status
 
-**Status:** BLOCKED for real-world prediction. A clearly labelled simulation-only demo is implemented.
+**Status:** BLOCKED for official/live prediction. A clearly labelled simulation-only demo and a local-only third-party retrospective evaluation are implemented.
 **Date:** 2026-12-12
 **Decision owner:** Repository evidence, per `AGENTS.md` and `ML_APPROACH.md`.
 
-Real prediction stays disabled. The separate simulation path trains and serves a
-model only for the labelled synthetic release; it is not evidence that real
-Mumbai delay prediction works and never applies to a real timetable release.
+Official and live prediction stays disabled. The separate simulation path trains
+and serves a model only for the labelled synthetic release. A separate local-only
+path trains on third-party observed data and evaluates it on a later holdout; it
+is retrospective, not official, and its data and artefacts are Git-ignored.
+Neither path is evidence that an operational Mumbai delay service is ready.
 
 ## Why Phase 4 is blocked
 
@@ -48,12 +50,41 @@ zero-delay baseline is 5.38 min MAE. These figures describe recovery of the
 simulation only and must not be cited as real-world accuracy. See
 [`SIMULATION_MODEL.md`](SIMULATION_MODEL.md).
 
-## Why real prediction remains blocked
+## Third-party observed retrospective evaluation (local-only)
 
-The simulation does **not** remove the Phase 4 blocker. The real release still
-has `observedEventCount: 0` and `predictionAvailable: false`, and real
-prediction returns `503`. A simulation model cannot be transferred to real
-operations because its assumptions were invented for pipeline testing.
+A real third-party dataset was also evaluated to test whether the blocker is
+purely access, or whether a model can beat simple baselines when actual arrivals
+are available.
+
+- Source: `yadavsaurabh/indian-railways-runs` (GPL-3.0), an independent harvest
+  from a public `live_status` cache. It is not official, not live, and not
+  endorsed by Indian Railways or whereismytrain.in.
+- Labels: only `reported == 1` stops with a parseable actual arrival. Blanks are
+  absence of evidence, never on-time. Target is
+  `max(0, actual arrival - scheduled arrival)`.
+- Split: train `2026-01-01`–`2026-08-22` (39,429 labels), chronological holdout
+  `2026-08-23`–`2026-08-31` (1,638 labels).
+- Model: dependency-free L1/IRLS median regression with a leakage-safe
+  train-only historical median delay feature.
+- Result: holdout MAE 2.559 minutes versus 2.617 for the station/peak median
+  baseline, 2.701 for global median, and 2.987 for zero delay. The 2.22% margin
+  is real but small.
+- Coverage: 19.09% of eligible holdout arrivals, strongly skewed by station.
+  Marine Lines, Charni Road, and Grant Road have very few labels; Bandra and
+  Mahim Junction dominate.
+
+This does not unblock Phase 4. The dataset is not authorised or field-validated,
+coverage is partial and non-random, and licensing/redistribution remains
+unresolved. Raw data, derived releases, and the model artefact stay Git-ignored.
+See [`OBSERVED_MODEL.md`](OBSERVED_MODEL.md).
+
+## Why official prediction remains blocked
+
+The simulation and the third-party retrospective model do **not** remove the
+Phase 4 blocker. The committed release still has `observedEventCount: 0` and
+`predictionAvailable: false`, and official prediction returns `503`. A
+simulation model cannot be transferred to real operations, and a third-party
+retrospective model is not an authorised live feed.
 
 ## Real-data readiness check
 
@@ -77,20 +108,30 @@ python -m app.training --input path/to/observed-records.json
 For a real or missing release, the ML service's `/predict` endpoint returns HTTP
 503 with `predictionStatus: "unavailable"`; it never returns a fabricated real
 estimate. For the matching synthetic release it returns the labelled simulation
-result described above.
+result described above. For the matching third-party observed holdout it returns
+the retrospective `observed_historical` result described above.
+
+## Honest conclusion
+
+The third-party evaluation shows that a delayed-arrival model can beat simple
+baselines on real observed records, but only narrowly, on a partial and uneven
+sample that is not official. That is useful research evidence, not operational
+readiness. Phase 4 remains blocked for official/live prediction until an
+authorised, field-validated observation source is supplied.
+
 
 ## Acceptance criteria in `PROJECT_SCOPE.md`
 
 | Criterion | Status |
 | --- | --- |
-| Documented source, licence, geography, time coverage | Met for the synthetic fixture and simulation only |
-| Actual observations distinguishable from scheduled | Met conceptually; no actual observations exist |
-| Delay labels calculated consistently | Simulation labels only; no real labels produced |
-| Chronological or train-run-grouped holdout | Yes for simulation; not possible for real data |
-| Baseline evaluated | Yes for simulation; not possible for real data |
-| ML model evaluated on same holdout | Yes for simulation; not possible for real data |
-| Metrics and error distributions reported | Simulation holdout only; not real-world accuracy |
-| Limitations documented | Yes, in the release, simulation metadata, and this report |
+| Documented source, licence, geography, time coverage | Met for the synthetic fixture, simulation, and local third-party observed holdout; official source still open |
+| Actual observations distinguishable from scheduled | Met; observed releases are separate, and blanks are never on-time |
+| Delay labels calculated consistently | Yes for simulation and third-party observed labels; no official field labels |
+| Chronological or train-run-grouped holdout | Yes for simulation and third-party observed data; no official field data |
+| Baseline evaluated | Yes for simulation and third-party observed data |
+| ML model evaluated on same holdout | Yes for simulation and third-party observed data |
+| Metrics and error distributions reported | Simulation and retrospective third-party holdout only; no official/live accuracy |
+| Limitations documented | Yes, in the release, model metadata, `OBSERVED_MODEL.md`, and this report |
 
 ## Record-level audit of the strongest candidate (2026-12-10)
 

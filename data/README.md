@@ -8,7 +8,8 @@ restricted source can be committed accidentally.
   storage. Never edit files here by hand.
 - `processed/`: reproducible outputs of `pipeline/`. The committed release is
   generated from the synthetic fixture and contains no real records. The real
-  Western Line release is generated locally and stays Git-ignored.
+  Western Line scheduled release and the third-party observed holdout are
+  generated locally and stay Git-ignored.
 - `synthetic/`: deterministic fixtures for testing and UI development. Every
   row is labelled `synthetic_scheduled`.
 - `simulation/`: generated delay observations for the simulation-only model
@@ -42,9 +43,10 @@ Transformation:      pipeline/build_release.py
 Checksum / version:  recorded in the released quality report
 ```
 
-No real or third-party dataset has been approved for training or
-redistribution. See [`../PHASE_0_AUDIT.md`](../PHASE_0_AUDIT.md) for the source
-review and the current NO-GO decision for supervised delay prediction.
+No real or third-party dataset has been approved for redistribution, and no
+official dataset has been approved for operational training. A third-party
+observed dataset has been evaluated locally under a research-only, Git-ignored
+path; see below and [`../PHASE_0_AUDIT.md`](../PHASE_0_AUDIT.md).
 
 ### Simulated Western Line delay observations
 
@@ -111,6 +113,48 @@ Storage:             source PDFs in data/raw/wr-ptt-78/, derived files in
 The derived release is a schedule reference only. It is not an observation of
 actual running, it does not support delay labels, and it must not be
 redistributed or committed while the publisher's terms remain unclear.
+
+### Third-party observed Mumbai EMU runs (local only, retrospective)
+
+```text
+Dataset name:        Indian Railways runs (yadavsaurabh)
+Publisher / owner:   Independent third-party dataset author
+Source URL:          https://huggingface.co/datasets/yadavsaurabh/indian-railways-runs
+Provenance:          Harvested from a public live_status cache behind
+                     whereismytrain.in; not affiliated with or endorsed by
+                     whereismytrain.in or Indian Railways.
+Retrieved on:        2026-12-12 (local download; not committed)
+Licence / terms:     Dataset card declares GPL-3.0. Redistribution is not being
+                     relied on; raw data, derived releases, and model artefacts
+                     are Git-ignored.
+Commercial-use:      Not confirmed; treat as restricted.
+Geographic coverage: Churchgate–Andheri, Western Line, Mumbai; 16 stations.
+Date coverage:       Service dates 2026-01-01 to 2026-08-31 were audited.
+                     Train: 2026-01-01 to 2026-08-22. Holdout: 2026-08-23 to
+                     2026-08-31.
+Rows / files:        Raw: 1,462,383 rows across 100 train files.
+                     Training bundle: 14,611 services, 39,429 reported labels.
+                     Holdout: 572 services, 1,638 reported labels.
+Important columns:   train_number, service_date, station_code, scheduled
+                     arrival, actual arrival, reported, source seq
+Actual or scheduled: observed (third-party), only where reported == 1
+Known limitations:   Not official and not live; blanks are absence of evidence,
+                     not on-time running; coverage is partial (19.09% of holdout
+                     corridor arrivals) and strongly station-skewed; source
+                     publishes no exact harvest timestamp.
+Transformation:      pipeline/build_observed_release.py (builder:
+                     pipeline/observed.py); training:
+                     ml-service/app/train_observed.py
+Checksum / version:  release IDs and quality report are recorded locally
+Storage:             data/raw/whereismytrain/, data/processed/observed_*.json,
+                     and ml-service/artifacts/observed_*.json; all Git-ignored.
+```
+
+The model target is `max(0, actual arrival - scheduled arrival)`, because the
+source reports zero delay for both on-time and early running. This dataset is
+used only for retrospective evaluation. It does not satisfy the field-validation
+gate and must not be cited as official or live. See
+[`../OBSERVED_MODEL.md`](../OBSERVED_MODEL.md).
 
 ### Field-collected Western Line observations
 
