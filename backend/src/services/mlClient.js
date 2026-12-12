@@ -25,21 +25,23 @@ function errorMessage(reason) {
 }
 
 export async function fetchMlHealth(appConfig) {
-  const healthUrl = `${appConfig.mlServiceUrl}/health`;
-  const readyUrl = `${appConfig.mlServiceUrl}/ready`;
+  const baseUrl = appConfig.mlServiceUrl;
   const results = await Promise.allSettled([
-    requestJson(healthUrl, { timeoutMs: appConfig.mlTimeoutMs }),
-    requestJson(readyUrl, { timeoutMs: appConfig.mlTimeoutMs }),
+    requestJson(`${baseUrl}/health`, { timeoutMs: appConfig.mlTimeoutMs }),
+    requestJson(`${baseUrl}/ready`, { timeoutMs: appConfig.mlTimeoutMs }),
+    requestJson(`${baseUrl}/simulation`, { timeoutMs: appConfig.mlTimeoutMs }),
   ]);
 
-  const [healthResult, readyResult] = results;
+  const [healthResult, readyResult, simulationResult] = results;
   const health = healthResult.status === 'fulfilled' ? healthResult.value : null;
   const ready = readyResult.status === 'fulfilled' ? readyResult.value : null;
+  const simulation = simulationResult.status === 'fulfilled' ? simulationResult.value : null;
 
   return {
     reachable: Boolean(health?.ok),
     health: health?.body || null,
     ready: ready?.body || null,
+    simulation: simulation?.ok ? simulation.body : null,
     error:
       healthResult.status === 'rejected'
         ? errorMessage(healthResult.reason)
@@ -47,4 +49,12 @@ export async function fetchMlHealth(appConfig) {
           ? null
           : `ML service health check returned HTTP ${health?.status ?? 'unknown'}.`,
   };
+}
+
+export async function requestPrediction(appConfig, payload) {
+  return requestJson(`${appConfig.mlServiceUrl}/predict`, {
+    method: 'POST',
+    body: payload,
+    timeoutMs: appConfig.mlTimeoutMs,
+  });
 }

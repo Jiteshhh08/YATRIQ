@@ -4,7 +4,7 @@ import { config } from '../config.js';
 import { getStore } from '../data/store.js';
 import { ApiError } from '../errors.js';
 import { parseDirection, parseInteger, parseServiceDate } from '../http/query.js';
-import { fetchMlHealth } from '../services/mlClient.js';
+import { fetchMlHealth, requestPrediction } from '../services/mlClient.js';
 import { summariseSchedule } from '../services/scheduleSummary.js';
 
 export function createApiRouter({ store = getStore(), appConfig = config } = {}) {
@@ -210,16 +210,80 @@ export function createApiRouter({ store = getStore(), appConfig = config } = {})
       );
     }
 
-    // No validated model exists yet. This branch is intentionally a 503 rather
-    // than a fabricated estimate; it must only change once observed labels and
-    // an evaluated model artefact exist.
-    throw new ApiError(
-      503,
-      'PREDICTION_UNAVAILABLE',
-      (await store.meta).predictionUnavailableReason ||
-        'No validated model is available for this service and station.',
-      { expose: true },
-    );
+    // Real-world prediction remains unavailable. Simulation predictions are
+    // permitted only for the labelled synthetic release, and their response is
+    // always marked isSimulation. A real timetable release is never used.
+    const meta = await store.meta;
+    if (meta.isSynthetic !== true) {
+      throw new ApiError(
+        503,
+        'PREDICTION_UNAVAILABLE',
+        meta.predictionUnavailableReason ||
+          'Real delay prediction requires validated observed labels and an evaluated model.',
+        { expose: true },
+      );
+    }
+
+    const payload = {
+      serviceId,
+      serviceDate: body.serviceDate || service.serviceDate,
+      targetStationId,
+      ...(body.observedContext !== undefined
+        ? { observedContext: body.observedContext }
+        : {}),
+    };
+
+    let result;
+    try {
+      result = await requestPrediction(appConfig, payload);
+    } catch (error) {
+      throw new ApiError(
+        503,
+        'ML_SERVICE_UNAVAILABLE',
+        'The simulation model service is unreachable. No estimate was produced.',
+        { expose: true, details: { reason: error.message } },
+      );
+    }
+
+    if (!result.ok) {
+      const code = result.body?.error?.code || 'PREDICTION_UNAVAILABLE';
+      const message =
+        result.body?.error?.message ||
+        result.body?.reason ||
+        'The simulation model did not produce an estimate.';
+      throw new ApiError(
+        result.status >= 400 && result.status < 600 ? result.status : 503,
+        code,
+        message,
+        { expose: true },
+      );
+    }
+
+    if (result.body?.isSimulation !== true || result.body?.mode !== 'simulation') {
+      throw new ApiError(
+        503,
+        'PREDICTION_UNAVAILABLE',
+        'The model service did not return a labelled simulation response.',
+        { expose: true },
+      );
+    }
+
+    if (result.body?.releaseId !== meta.releaseId) {
+      throw new ApiError(
+        503,
+        'MODEL_RELEASE_MISMATCH',
+        'The simulation model was trained for a different data release.',
+        { expose: true },
+      );
+    }
+
+    response.json({
+      ...result.body,
+      releaseId: meta.releaseId,
+      dataType: meta.dataType,
+      isSynthetic: true,
+      isSimulation: true,
+    });
   });
 
   return router;

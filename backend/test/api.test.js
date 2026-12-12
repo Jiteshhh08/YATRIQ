@@ -183,15 +183,15 @@ describe('analytics', () => {
 });
 
 describe('predictions', () => {
-  it('refuses to fabricate a prediction', async () => {
+  it('reports an unavailable simulation service without fabricating', async () => {
     const { response, body } = await post('/api/v1/predictions/delay', {
       serviceId: 'SYN-WR-DOWN-0001',
       serviceDate: '2026-12-14',
       targetStationId: 'st-dadar',
     });
     assert.equal(response.status, 503);
-    assert.equal(body.error.code, 'PREDICTION_UNAVAILABLE');
-    assert.match(body.error.message, /observed/i);
+    assert.equal(body.error.code, 'ML_SERVICE_UNAVAILABLE');
+    assert.match(body.error.message, /No estimate was produced/i);
   });
 
   it('rejects a station that is not on the service', async () => {
