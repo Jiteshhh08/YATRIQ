@@ -33,7 +33,7 @@ BASE_URL = (
     "https://huggingface.co/datasets/yadavsaurabh/indian-railways-runs/resolve/main/trains_1"
 )
 DEFAULT_OUTPUT_DIR = Path("data/raw/whereismytrain/trains")
-MIN_VALID_BYTES = 1_000
+MIN_VALID_BYTES = 1_000_000
 EXPECTED_HEADER_PREFIX = "date,train_no,train_name"
 
 # Full-corridor Churchgate-Andheri EMU sample, evenly spaced across the
