@@ -556,6 +556,10 @@ select:disabled {
   display: block;
 }
 
+.chart__bar--delay {
+  background: linear-gradient(180deg, var(--teal), #2f8f74);
+}
+
 .chart__axis {
   display: flex;
   gap: 3px;

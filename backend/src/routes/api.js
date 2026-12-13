@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+
 import { Router } from 'express';
 
 import { config } from '../config.js';
@@ -40,11 +42,16 @@ export function createApiRouter({ store = getStore(), appConfig = config } = {})
     const values = [];
     const byDirection = { down: [], up: [] };
     const byStation = new Map();
+    const byHour = new Map();
+    let comparableScheduledEvents = 0;
     for (const service of store.services) {
       if (routeId && service.routeId !== routeId) continue;
       if (from && service.serviceDate < from) continue;
       if (to && service.serviceDate > to) continue;
       for (const event of service.events || []) {
+        // Only arrival events can carry an arrival-delay observation. The origin
+        // stop has no scheduled arrival and is excluded from the denominator.
+        if (event.scheduledArrival) comparableScheduledEvents += 1;
         const value = Number(event.observedDelayMinutes);
         if (event.observedDelayMinutes === null || event.observedDelayMinutes === undefined) continue;
         if (!Number.isFinite(value)) continue;
@@ -53,6 +60,13 @@ export function createApiRouter({ store = getStore(), appConfig = config } = {})
         const station = byStation.get(event.stationId) || { name: event.stationName, values: [] };
         station.values.push(value);
         byStation.set(event.stationId, station);
+        const timestamp = event.scheduledArrival || event.scheduledDeparture;
+        if (timestamp) {
+          const hour = timestamp.slice(11, 13);
+          const hourValues = byHour.get(hour) || [];
+          hourValues.push(value);
+          byHour.set(hour, hourValues);
+        }
       }
     }
     const sorted = [...values].sort((left, right) => left - right);
@@ -71,6 +85,11 @@ export function createApiRouter({ store = getStore(), appConfig = config } = {})
     };
     return {
       ...summarise(values),
+      comparableScheduledEvents,
+      coveragePercent:
+        comparableScheduledEvents > 0
+          ? Math.round((values.length / comparableScheduledEvents) * 10_000) / 100
+          : null,
       byDirection: {
         down: summarise(byDirection.down),
         up: summarise(byDirection.up),
@@ -78,6 +97,9 @@ export function createApiRouter({ store = getStore(), appConfig = config } = {})
       byStation: [...byStation.entries()]
         .map(([stationId, station]) => ({ stationId, stationName: station.name, ...summarise(station.values) }))
         .sort((left, right) => right.sampleCount - left.sampleCount),
+      byHour: [...byHour.entries()]
+        .map(([hour, hourValues]) => ({ hour, ...summarise(hourValues) }))
+        .sort((left, right) => left.hour.localeCompare(right.hour)),
       rawValues: sorted,
     };
   }
@@ -239,6 +261,17 @@ export function createApiRouter({ store = getStore(), appConfig = config } = {})
           medianDelay: null,
           p90Delay: null,
         },
+        coverage: {
+          observedEvents: 0,
+          comparableScheduledEvents: 0,
+          percent: null,
+        },
+        byDirection: {
+          down: { sampleCount: 0, meanDelay: null, medianDelay: null, p90Delay: null },
+          up: { sampleCount: 0, meanDelay: null, medianDelay: null, p90Delay: null },
+        },
+        byStation: [],
+        byHour: [],
         reason:
           'No validated actual-running observations are configured. Delay statistics are withheld rather than estimated from scheduled times.',
       });
@@ -260,8 +293,14 @@ export function createApiRouter({ store = getStore(), appConfig = config } = {})
         medianDelay: publicStats.medianDelay,
         p90Delay: publicStats.p90Delay,
       },
+      coverage: {
+        observedEvents: publicStats.sampleCount,
+        comparableScheduledEvents: publicStats.comparableScheduledEvents,
+        percent: publicStats.coveragePercent,
+      },
       byDirection: publicStats.byDirection,
       byStation: publicStats.byStation,
+      byHour: publicStats.byHour,
       coverageNote:
         'Only stops with a third-party reported observation are included. Missing observations are not treated as on-time.',
       limitations: [
@@ -269,6 +308,62 @@ export function createApiRouter({ store = getStore(), appConfig = config } = {})
         'Coverage is partial and uneven; station-level figures with few samples are weak.',
         'The source reports 0 for both on-time and early arrivals; delay is floored at zero.',
       ],
+    });
+  });
+
+  router.get('/analytics/scenarios', async (request, response) => {
+    const meta = await store.meta;
+    const routeId = request.query.routeId || null;
+    const unavailable = (reason) => {
+      response.json({
+        available: false,
+        dataType: 'synthetic_scenario',
+        isSynthetic: meta.isSynthetic === true,
+        isSimulation: meta.isSynthetic === true,
+        routeId,
+        reason,
+      });
+    };
+
+    if (meta.isSynthetic !== true || meta.dataType !== 'synthetic_scheduled') {
+      unavailable(
+        'Corridor scenarios are generated only for the labelled synthetic release; this release has no scenario data.',
+      );
+      return;
+    }
+
+    if (routeId && !(await store.getRoute(routeId))) {
+      throw new ApiError(404, 'UNKNOWN_ROUTE', `Route '${routeId}' is not in the current data release.`);
+    }
+
+    let report;
+    try {
+      report = JSON.parse(fs.readFileSync(appConfig.scenarioReportPath, 'utf8'));
+    } catch {
+      unavailable(
+        "The scenario report is not available. Run 'python -m pipeline.scenarios' to generate it.",
+      );
+      return;
+    }
+
+    if (report?.releaseId !== meta.releaseId) {
+      unavailable('The scenario report belongs to a different data release.');
+      return;
+    }
+    if (routeId && report?.routeId && report.routeId !== routeId) {
+      unavailable('The scenario report does not cover the selected route.');
+      return;
+    }
+    if (report?.isSynthetic !== true || report?.isSimulation !== true) {
+      unavailable('The scenario report is not labelled as a simulation and will not be served.');
+      return;
+    }
+
+    response.json({
+      ...report,
+      available: true,
+      routeId: routeId || report.routeId,
+      releaseDataType: meta.dataType,
     });
   });
 

@@ -21,6 +21,15 @@ actual observation or as a label for a real delay model.
   generated delays for the synthetic release, uses scheduled features only, and
   is never applied to a real timetable release. Its metrics are not real Mumbai
   performance. See [`SIMULATION_MODEL.md`](SIMULATION_MODEL.md).
+- **What-if scenarios: synthetic only.** A deterministic corridor scenario
+  report compares a no-incident baseline with 5- and 15-minute incidents under
+  documented assumptions. It is served only for the synthetic release and is
+  never attached to a real timetable. See `pipeline/scenarios.py` and
+  [`data/README.md`](data/README.md).
+- **Container run: available.** `docker compose up --build` runs the dashboard,
+  API, ML service, and optional database with health checks. This is a local
+  research stack, not a production deployment. See [`DEPLOYMENT.md`](DEPLOYMENT.md)
+  and [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md).
 - **Current default release:** a clearly labelled **synthetic scheduled** Western
   Line fixture (Churchgate to Andheri, station names only). It contains 16
   stations, 248 services, and 3,968 scheduled events for one service date
@@ -32,16 +41,19 @@ actual observation or as a label for a real delay model.
   `DATA_RELEASE_PATH`; the contract is unchanged, and prediction remains
   disabled.
 - **Implemented:** data pipeline, processed release, Express API over a file
-  release or PostgreSQL, FastAPI ML contract, simulation-only ridge demo, and a
-  React dashboard that distinguishes scheduled, observed, simulated, and
-  predicted information.
+  release or PostgreSQL, FastAPI ML contract, simulation-only ridge demo,
+  deterministic what-if scenarios, offline delay-drift check, container stack,
+  and a React dashboard that distinguishes scheduled, observed, simulated, and
+  predicted information. Official/live prediction remains blocked.
 
 See [`PHASE_0_AUDIT.md`](PHASE_0_AUDIT.md) for the dataset go/no-go decision,
 [`PHASE_4_STATUS.md`](PHASE_4_STATUS.md) for the official/live prediction
 blocker, [`OBSERVED_MODEL.md`](OBSERVED_MODEL.md) for the third-party
 retrospective path, [`SIMULATION_MODEL.md`](SIMULATION_MODEL.md) for the
-simulation-only demo, and [`PHASE_7_REVIEW.md`](PHASE_7_REVIEW.md) for the final
-repository review.
+simulation-only demo, [`PHASE_7_REVIEW.md`](PHASE_7_REVIEW.md) for the final
+repository review, [`DEPLOYMENT.md`](DEPLOYMENT.md) for the container runbook,
+and [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md) for the privacy, licence, and
+security review.
 
 ## Architecture
 
@@ -126,6 +138,36 @@ holdout errors describe recovery of the simulation, not Mumbai performance. See
 [`SIMULATION_MODEL.md`](SIMULATION_MODEL.md) and
 [`data/simulation/README.md`](data/simulation/README.md).
 
+## What-if corridor scenarios (synthetic only)
+
+The scenario builder replays the synthetic timetable under documented
+assumptions and compares a no-incident baseline with 5- and 15-minute incidents:
+
+```sh
+python -m pipeline.scenarios
+```
+
+It writes `data/processed/scenario_report.json` (kept in the repository for the
+synthetic release) and refuses any real release. The dashboard **What-if** tab shows the
+scenario summaries, documented assumptions, and station impact. The API exposes
+the same report at `/api/v1/analytics/scenarios` and returns `available: false`
+for real or observed releases. These are assumption-driven illustrations, not
+observations or forecasts.
+
+## Offline drift check
+
+`pipeline/monitor_drift.py` compares a reference and a current observed delay
+distribution and reports the Population Stability Index (PSI):
+
+```sh
+python -m pipeline.monitor_drift --reference reference.json --current current.json
+```
+
+It reads a numeric field such as `arrivalDelayMinutes` from JSON row arrays and
+exits `2` on a significant shift. It is an offline helper, not a live monitor,
+and it requires real current observations; none are configured in the committed
+release.
+
 ## Retrospective observed model (local-only)
 
 `pipeline/observed.py` builds an observed release from the independent
@@ -152,6 +194,17 @@ marked `mode: observed_historical`, `isSimulation: false`, and carry a
 retrospective-not-live notice. Real scheduled releases still return `503`. See
 [`OBSERVED_MODEL.md`](OBSERVED_MODEL.md) for source, cleaning rules, evaluation,
 commands, and limitations.
+
+## Containers (optional)
+
+```sh
+docker compose up --build
+```
+
+The dashboard is then at `http://localhost:8080`, proxying `/api` to the API
+container. The API and ML service expose health checks, and the API waits for the
+ML container. This is a local research stack with no authentication or TLS; do
+not expose it publicly. See [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## Database (optional)
 
@@ -259,4 +312,8 @@ npm test
 - Real scheduled prediction is refused rather than estimated. The only committed
   prediction path is a simulation on generated labels, and it is labelled as
   such; the optional observed path is retrospective and local-only.
+- What-if scenarios are deterministic illustrations of documented assumptions,
+  not forecasts, event frequencies, or evidence about real incidents.
+- The drift check is offline and has no live input; it cannot detect drift until
+  current observed delays are collected.
 - Scheduled headways describe planned service, not reliability or punctuality.

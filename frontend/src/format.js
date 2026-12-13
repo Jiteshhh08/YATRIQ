@@ -37,6 +37,11 @@ export function formatCount(value) {
   return new Intl.NumberFormat('en-IN').format(Number(value));
 }
 
+export function formatPercent(value) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
+  return `${Math.round(Number(value) * 100) / 100}%`;
+}
+
 export function directionLabel(direction, towards) {
   if (direction === 'down') return towards ? `Down · towards ${towards}` : 'Down';
   if (direction === 'up') return towards ? `Up · towards ${towards}` : 'Up';

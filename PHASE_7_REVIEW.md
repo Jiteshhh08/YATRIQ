@@ -160,3 +160,29 @@ change the verdict for the committed release:
 Remaining blocker: this dataset is not official, not live, and not
 field-validated. It demonstrates an honest end-to-end retrospective evaluation;
 it does not satisfy the operational prediction gate.
+
+## 8. Completion addendum (2026-12-14)
+
+The remaining unblocked roadmap items were implemented after the PR #3 merge:
+
+- **Analytics:** `/api/v1/analytics/delays` now returns `byHour` and observed
+  `coverage`; the Analytics tab renders a historical dashboard with hour bars,
+  direction comparison, coverage, and station rows.
+- **What-if:** `pipeline/scenarios.py` produces a deterministic baseline /
+  5-minute / 15-minute incident report for the synthetic release only.
+  `/api/v1/analytics/scenarios` serves it only when the release ID matches; the
+  What-if tab renders summaries, assumptions, and station impact.
+- **Observed patterns:** `pipeline/analyse_observed.py` measures adjacent-stop
+  persistence and hour/weekday patterns on a local third-party observed release.
+  It is descriptive, local-only, and Git-ignored.
+- **Operations:** Dockerfiles for the API, ML service, and dashboard; a Compose
+  stack with health checks; an offline PSI drift check
+  (`pipeline/monitor_drift.py`); and [`DEPLOYMENT.md`](DEPLOYMENT.md).
+- **Review:** [`SECURITY_REVIEW.md`](SECURITY_REVIEW.md) records privacy,
+  licence, and security findings.
+
+**Verdict unchanged:** this is still a scheduled-data descriptive and
+simulation research prototype. Official/live prediction remains blocked by the
+absence of authorised, field-validated actual-running observations. The
+deployment and domain-validation checkboxes remain open, and the repository has
+no root licence yet. Those are honest blockers, not unfinished code.

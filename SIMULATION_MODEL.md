@@ -194,12 +194,31 @@ The frontend labels the panel `SIMULATION`, warns that it is not real Mumbai
 performance, shows one decimal minute, and repeats that holdout errors describe
 simulated rows only.
 
+### What-if scenario report (separate from the model)
+
+`pipeline/scenarios.py` builds a deterministic comparison, not a prediction:
+a no-incident baseline, a 5-minute incident, and a 15-minute incident at a
+reference station, each replayed across the synthetic timetable under documented
+assumptions. It writes `data/processed/scenario_report.json` and is exposed at
+`GET /api/v1/analytics/scenarios`.
+
+- It refuses any non-synthetic release.
+- The report is labelled `dataType: "synthetic_scenario"`, `isSimulation: true`.
+- The API serves it only when the active release ID matches, and returns
+  `available: false` for real or observed releases.
+- The dashboard **What-if** tab shows scenario summaries, assumptions, and
+  station impact.
+
+The scenario numbers are illustrations of the assumptions, not forecasts and not
+a second model. They must carry the same simulation warnings as the demo.
+
 ## 8. Reproduce
 
 ```sh
 python -m pipeline.synthetic
 python -m pipeline.build_release
 python -m pipeline.simulation
+python -m pipeline.scenarios
 cd ml-service
 ..\ml-service\.venv\Scripts\python.exe -m app.train_simulation
 ```

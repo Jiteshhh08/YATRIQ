@@ -52,7 +52,9 @@ suitable read-heavy responses. - Logging, rate limiting, and API error
 handling.
 
 The backend owns application workflows. It does not duplicate
-model-training logic.
+model-training logic. It serves the committed deterministic what-if report only
+for the matching synthetic release and returns `available: false` for any other
+release.
 
 ### 3.3 ML service --- Python + FastAPI
 
@@ -100,6 +102,16 @@ an undocumented part of the pipeline. The optional `pipeline/wr_ptt.py`
 importer handles the published station-by-train Western Railway PTT layout and
 records every excluded column in a parse report instead of guessing missing
 cells.
+
+Two additional offline jobs support analysis and operations:
+
+- `pipeline/scenarios.py` replays the synthetic timetable under documented
+  incident assumptions and writes a deterministic comparison.
+- `pipeline/analyse_observed.py` measures adjacent-stop persistence and
+  hour/weekday patterns on a local observed release; and
+  `pipeline/monitor_drift.py` compares reference/current observed delay
+  distributions with PSI. Both require real observed input and are not live
+  monitors.
 
 ## 4. Data flow
 
@@ -191,7 +203,10 @@ See [`API_SPEC.md`](API_SPEC.md).
 -   Express API.
 -   FastAPI ML service.
 -   PostgreSQL/PostGIS.
--   Docker Compose for shared infrastructure where practical.
+-   Docker Compose: `db` for shared infrastructure, plus optional `ml`,
+    `backend`, and `frontend` containers with health checks. The default API
+    container serves the file release; the database path remains optional. See
+    [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ### Later deployment
 
@@ -254,6 +269,6 @@ redistribution rights.
     describe track direction, platform constraints, blocks, or
     signalling.
 4.  **Data freshness:** static datasets cannot support live updates.
-5.  **Model drift:** service patterns and timetables change; model
-    performance must be monitored and retrained using valid new
-    observations.
+5.  **Model drift:** service patterns and timetables change. An offline PSI
+    helper exists, but live monitoring and retraining require valid new
+    observations; neither is configured.

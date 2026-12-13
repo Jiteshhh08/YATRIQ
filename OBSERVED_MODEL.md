@@ -89,6 +89,32 @@ That improvement is real but small. It is not a solved problem, not a guarantee
 of future accuracy, and not a prediction interval. No live positions, signalling,
 weather, incidents, or operational data are used.
 
+## 4a. Propagation and time patterns (local-only, descriptive)
+
+`pipeline/analyse_observed.py` explores whether reported delay persists across
+adjacent stops and how it varies by hour and weekday. It reads only an observed
+release and rejects scheduled or synthetic input.
+
+```sh
+python -m pipeline.analyse_observed
+```
+
+It writes `data/processed/observed_patterns_report.json`, which stays Git-ignored
+because it is derived from the restricted third-party source. On the local
+holdout (1,638 reported delays, 572 services) it found:
+
+| Measure | Local holdout |
+| --- | --- |
+| Adjacent reported pairs | 789 |
+| Pearson correlation, previous vs current delay | 0.7764 |
+| Median change between adjacent stops | 0.0 min |
+| Delay persistence share (within 1 min of previous) | 82.89% |
+
+These are descriptive associations on a partial, station-skewed third-party
+sample. A gap caused by an unreported stop breaks the pair, so the pair set is
+not the full corridor. The figures do not prove causality and are not a forecast.
+No committed data or UI path depends on this report.
+
 ## 5. Serving contract
 
 The ML service routes by the active release, never by fallback:
@@ -157,6 +183,12 @@ ml-service\.venv\Scripts\python.exe -m pipeline.build_observed_release \
 
 Then start the stack against the local release (PowerShell, from the repository
 root):
+
+Optional descriptive analysis (local-only, Git-ignored output):
+
+```sh
+ml-service\.venv\Scripts\python.exe -m pipeline.analyse_observed
+```
 
 ```powershell
 # ML service

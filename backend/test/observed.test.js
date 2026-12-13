@@ -267,6 +267,13 @@ describe('observed release endpoints', () => {
     assert.equal(body.byDirection.down.sampleCount, 2);
     assert.equal(body.byStation[0].stationId, 'st-marine-lines');
     assert.match(body.coverageNote, /not treated as on-time/i);
+
+    assert.equal(body.byHour.length, 1);
+    assert.equal(body.byHour[0].hour, '04');
+    assert.equal(body.byHour[0].sampleCount, 2);
+    assert.equal(body.coverage.observedEvents, 2);
+    assert.ok(body.coverage.comparableScheduledEvents > 2);
+    assert.ok(body.coverage.percent > 0 && body.coverage.percent < 100);
   });
 
   it('counts observed events in the schedule summary', async () => {
@@ -311,6 +318,10 @@ describe('scheduled release keeps observed endpoints unavailable', () => {
 
     assert.equal(body.available, false);
     assert.equal(body.sampleCount, 0);
+    assert.deepEqual(body.byHour, []);
+    assert.deepEqual(body.byStation, []);
+    assert.equal(body.coverage.observedEvents, 0);
+    assert.equal(body.coverage.percent, null);
     assert.match(body.reason, /withheld/i);
   });
 });

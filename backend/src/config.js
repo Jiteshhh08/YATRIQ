@@ -19,6 +19,9 @@ export const config = {
   dataReleasePath:
     process.env.DATA_RELEASE_PATH ||
     path.join(repositoryRoot, 'data', 'processed', 'timetable_release.json'),
+  scenarioReportPath:
+    process.env.SCENARIO_REPORT_PATH ||
+    path.join(repositoryRoot, 'data', 'processed', 'scenario_report.json'),
   rateLimit: {
     windowMs: numberFromEnv(process.env.RATE_LIMIT_WINDOW_MS, 60_000),
     max: numberFromEnv(process.env.RATE_LIMIT_MAX, 120),

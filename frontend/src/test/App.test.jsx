@@ -67,6 +67,34 @@ describe('YATRIQ dashboard', () => {
     expect(screen.getByText('NOT AVAILABLE')).toBeInTheDocument();
   });
 
+  it('shows a clearly labelled synthetic what-if comparison', async () => {
+    render(<App />);
+    await screen.findByText('SYNTHETIC SCHEDULED DATA');
+
+    openTab('What-if');
+
+    expect(await screen.findByText(/What-if scenarios/)).toBeInTheDocument();
+    expect(screen.getAllByText('SIMULATION ONLY').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Generated assumptions/)).toBeInTheDocument();
+    expect(screen.getAllByText('No incident').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('5-minute incident').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Documented assumptions')).toBeInTheDocument();
+    expect(screen.getByText('Modelled delay by station')).toBeInTheDocument();
+    expect(screen.getAllByText('Dadar').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('keeps what-if scenarios unavailable for a real scheduled release', async () => {
+    installScheduledFetchMock();
+    render(<App />);
+    await screen.findByText('SCHEDULED DATA');
+
+    openTab('What-if');
+
+    expect(await screen.findByText('No scenario report is shown')).toBeInTheDocument();
+    expect(screen.getByText(/labelled synthetic release/i)).toBeInTheDocument();
+    expect(screen.getByText('NOT AVAILABLE')).toBeInTheDocument();
+  });
+
   it('runs a clearly labelled simulation prediction', async () => {
     render(<App />);
     await screen.findByText('SYNTHETIC SCHEDULED DATA');
@@ -140,6 +168,10 @@ describe('YATRIQ dashboard', () => {
     expect(screen.getByText(/not live or official/i)).toBeInTheDocument();
     expect(screen.getByText('Bandra')).toBeInTheDocument();
     expect(screen.getAllByText('1,638').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Median observed delay by scheduled hour')).toBeInTheDocument();
+    expect(screen.getByText('Direction comparison')).toBeInTheDocument();
+    expect(screen.getByText('Coverage')).toBeInTheDocument();
+    expect(screen.getByText('17.9%')).toBeInTheDocument();
   });
 
   it('never offers the simulation model for a real scheduled release', async () => {

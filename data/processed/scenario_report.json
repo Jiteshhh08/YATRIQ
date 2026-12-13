@@ -1,0 +1,565 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatorVersion": "1.0.0",
+  "reportId": "sim-what-if-andheri-v1",
+  "generatedAt": "2026-12-14T00:14:16+05:30",
+  "releaseId": "synthetic-wr-andheri-v1-2026-12-14",
+  "routeId": "wr-churchgate-andheri",
+  "releaseChecksum": "0735890ca5580cb9db0b29b794a6da6f3e2ab6437e436580cf1ac32c61f31c3e",
+  "dataType": "synthetic_scenario",
+  "dataTypeLabel": "Synthetic corridor scenario (not observed)",
+  "isSynthetic": true,
+  "isSimulation": true,
+  "targetDefinition": "arrivalDelayMinutes relative to scheduled arrival",
+  "incidentStation": {
+    "stationId": "st-dadar",
+    "stationName": "Dadar"
+  },
+  "parameters": {
+    "baseDelayMinutes": 0.5,
+    "peakExtraMinutes": 1.5,
+    "carryoverRatio": 0.35,
+    "maximumDelayMinutes": 60.0,
+    "lateThresholdMinutes": 1.0
+  },
+  "assumptions": [
+    "Each arrival inherits a fraction of the previous arrival's delay.",
+    "Morning peak hours 07:00-10:59 and evening peak hours 17:00-20:59 add extra delay.",
+    "An incident starts at the reference station and decays by a fixed ratio per stop.",
+    "Delays are floored at zero and capped at the documented maximum."
+  ],
+  "scenarios": [
+    {
+      "scenarioId": "baseline",
+      "label": "No incident",
+      "description": "Documented base and peak delay assumptions with no incident.",
+      "incidentStationId": null,
+      "incidentStationName": null,
+      "incidentDelayMinutes": 0.0,
+      "incidentDecayPerStation": 0.0,
+      "summary": {
+        "serviceCount": 248,
+        "arrivalCount": 3720,
+        "meanDelayMinutes": 1.85,
+        "medianDelayMinutes": 2.0,
+        "p90DelayMinutes": 3.0,
+        "maxDelayMinutes": 3.0,
+        "lateArrivals": 1992,
+        "excessMinutes": 6884.5
+      },
+      "byStation": [
+        {
+          "stationId": "st-marine-lines",
+          "stationName": "Marine Lines",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.6,
+          "medianDelayMinutes": 2.0,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        },
+        {
+          "stationId": "st-charni-road",
+          "stationName": "Charni Road",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.83,
+          "medianDelayMinutes": 2.7,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        },
+        {
+          "stationId": "st-grant-road",
+          "stationName": "Grant Road",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.88,
+          "medianDelayMinutes": 2.9,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        },
+        {
+          "stationId": "st-mumbai-central",
+          "stationName": "Mumbai Central",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.91,
+          "medianDelayMinutes": 3.0,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        },
+        {
+          "stationId": "st-mahalaxmi",
+          "stationName": "Mahalaxmi",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.91,
+          "medianDelayMinutes": 3.0,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        },
+        {
+          "stationId": "st-lower-parel",
+          "stationName": "Lower Parel",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.91,
+          "medianDelayMinutes": 3.0,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        },
+        {
+          "stationId": "st-prabhadevi",
+          "stationName": "Prabhadevi",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.91,
+          "medianDelayMinutes": 3.0,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        },
+        {
+          "stationId": "st-dadar",
+          "stationName": "Dadar",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.91,
+          "medianDelayMinutes": 3.0,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        },
+        {
+          "stationId": "st-matunga-road",
+          "stationName": "Matunga Road",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.91,
+          "medianDelayMinutes": 3.0,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        },
+        {
+          "stationId": "st-mahim-junction",
+          "stationName": "Mahim Junction",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.91,
+          "medianDelayMinutes": 3.0,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        },
+        {
+          "stationId": "st-bandra",
+          "stationName": "Bandra",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.91,
+          "medianDelayMinutes": 3.0,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        },
+        {
+          "stationId": "st-khar-road",
+          "stationName": "Khar Road",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.88,
+          "medianDelayMinutes": 2.9,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        },
+        {
+          "stationId": "st-santacruz",
+          "stationName": "Santacruz",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.83,
+          "medianDelayMinutes": 2.7,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        },
+        {
+          "stationId": "st-vile-parle",
+          "stationName": "Vile Parle",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.59,
+          "medianDelayMinutes": 2.0,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        },
+        {
+          "stationId": "st-andheri",
+          "stationName": "Andheri",
+          "sampleCount": 124,
+          "meanDelayMinutes": 1.86,
+          "medianDelayMinutes": 1.85,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        },
+        {
+          "stationId": "st-churchgate",
+          "stationName": "Churchgate",
+          "sampleCount": 124,
+          "meanDelayMinutes": 1.86,
+          "medianDelayMinutes": 1.85,
+          "p90DelayMinutes": 3.0,
+          "maxDelayMinutes": 3.0
+        }
+      ]
+    },
+    {
+      "scenarioId": "minor-incident",
+      "label": "5-minute incident",
+      "description": "A 5-minute incident at the reference station that decays along the corridor.",
+      "incidentStationId": "st-dadar",
+      "incidentStationName": "Dadar",
+      "incidentDelayMinutes": 5.0,
+      "incidentDecayPerStation": 0.5,
+      "summary": {
+        "serviceCount": 248,
+        "arrivalCount": 3720,
+        "meanDelayMinutes": 2.9,
+        "medianDelayMinutes": 3.0,
+        "p90DelayMinutes": 5.8,
+        "maxDelayMinutes": 8.1,
+        "lateArrivals": 2812,
+        "excessMinutes": 10803.8
+      },
+      "byStation": [
+        {
+          "stationId": "st-marine-lines",
+          "stationName": "Marine Lines",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.69,
+          "medianDelayMinutes": 2.0,
+          "p90DelayMinutes": 3.2,
+          "maxDelayMinutes": 3.2
+        },
+        {
+          "stationId": "st-charni-road",
+          "stationName": "Charni Road",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.98,
+          "medianDelayMinutes": 2.7,
+          "p90DelayMinutes": 3.3,
+          "maxDelayMinutes": 3.3
+        },
+        {
+          "stationId": "st-grant-road",
+          "stationName": "Grant Road",
+          "sampleCount": 248,
+          "meanDelayMinutes": 2.15,
+          "medianDelayMinutes": 2.9,
+          "p90DelayMinutes": 3.6,
+          "maxDelayMinutes": 3.6
+        },
+        {
+          "stationId": "st-mumbai-central",
+          "stationName": "Mumbai Central",
+          "sampleCount": 248,
+          "meanDelayMinutes": 2.38,
+          "medianDelayMinutes": 3.0,
+          "p90DelayMinutes": 4.0,
+          "maxDelayMinutes": 4.0
+        },
+        {
+          "stationId": "st-mahalaxmi",
+          "stationName": "Mahalaxmi",
+          "sampleCount": 248,
+          "meanDelayMinutes": 2.73,
+          "medianDelayMinutes": 3.0,
+          "p90DelayMinutes": 4.7,
+          "maxDelayMinutes": 4.7
+        },
+        {
+          "stationId": "st-lower-parel",
+          "stationName": "Lower Parel",
+          "sampleCount": 248,
+          "meanDelayMinutes": 3.31,
+          "medianDelayMinutes": 3.25,
+          "p90DelayMinutes": 5.8,
+          "maxDelayMinutes": 5.8
+        },
+        {
+          "stationId": "st-prabhadevi",
+          "stationName": "Prabhadevi",
+          "sampleCount": 248,
+          "meanDelayMinutes": 4.06,
+          "medianDelayMinutes": 4.0,
+          "p90DelayMinutes": 7.3,
+          "maxDelayMinutes": 7.3
+        },
+        {
+          "stationId": "st-dadar",
+          "stationName": "Dadar",
+          "sampleCount": 248,
+          "meanDelayMinutes": 6.96,
+          "medianDelayMinutes": 8.1,
+          "p90DelayMinutes": 8.1,
+          "maxDelayMinutes": 8.1
+        },
+        {
+          "stationId": "st-matunga-road",
+          "stationName": "Matunga Road",
+          "sampleCount": 248,
+          "meanDelayMinutes": 4.06,
+          "medianDelayMinutes": 4.0,
+          "p90DelayMinutes": 7.3,
+          "maxDelayMinutes": 7.3
+        },
+        {
+          "stationId": "st-mahim-junction",
+          "stationName": "Mahim Junction",
+          "sampleCount": 248,
+          "meanDelayMinutes": 3.31,
+          "medianDelayMinutes": 3.25,
+          "p90DelayMinutes": 5.8,
+          "maxDelayMinutes": 5.8
+        },
+        {
+          "stationId": "st-bandra",
+          "stationName": "Bandra",
+          "sampleCount": 248,
+          "meanDelayMinutes": 2.73,
+          "medianDelayMinutes": 3.0,
+          "p90DelayMinutes": 4.7,
+          "maxDelayMinutes": 4.7
+        },
+        {
+          "stationId": "st-khar-road",
+          "stationName": "Khar Road",
+          "sampleCount": 248,
+          "meanDelayMinutes": 2.36,
+          "medianDelayMinutes": 2.9,
+          "p90DelayMinutes": 4.0,
+          "maxDelayMinutes": 4.0
+        },
+        {
+          "stationId": "st-santacruz",
+          "stationName": "Santacruz",
+          "sampleCount": 248,
+          "meanDelayMinutes": 2.1,
+          "medianDelayMinutes": 2.7,
+          "p90DelayMinutes": 3.6,
+          "maxDelayMinutes": 3.6
+        },
+        {
+          "stationId": "st-vile-parle",
+          "stationName": "Vile Parle",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.74,
+          "medianDelayMinutes": 2.0,
+          "p90DelayMinutes": 3.3,
+          "maxDelayMinutes": 3.3
+        },
+        {
+          "stationId": "st-andheri",
+          "stationName": "Andheri",
+          "sampleCount": 124,
+          "meanDelayMinutes": 2.05,
+          "medianDelayMinutes": 2.05,
+          "p90DelayMinutes": 3.2,
+          "maxDelayMinutes": 3.2
+        },
+        {
+          "stationId": "st-churchgate",
+          "stationName": "Churchgate",
+          "sampleCount": 124,
+          "meanDelayMinutes": 1.96,
+          "medianDelayMinutes": 1.95,
+          "p90DelayMinutes": 3.1,
+          "maxDelayMinutes": 3.1
+        }
+      ]
+    },
+    {
+      "scenarioId": "major-incident",
+      "label": "15-minute incident",
+      "description": "A 15-minute incident at the reference station that decays along the corridor.",
+      "incidentStationId": "st-dadar",
+      "incidentStationName": "Dadar",
+      "incidentDelayMinutes": 15.0,
+      "incidentDecayPerStation": 0.5,
+      "summary": {
+        "serviceCount": 248,
+        "arrivalCount": 3720,
+        "meanDelayMinutes": 4.94,
+        "medianDelayMinutes": 3.0,
+        "p90DelayMinutes": 15.7,
+        "maxDelayMinutes": 18.1,
+        "lateArrivals": 2932,
+        "excessMinutes": 18391.4
+      },
+      "byStation": [
+        {
+          "stationId": "st-marine-lines",
+          "stationName": "Marine Lines",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.79,
+          "medianDelayMinutes": 2.0,
+          "p90DelayMinutes": 3.4,
+          "maxDelayMinutes": 3.4
+        },
+        {
+          "stationId": "st-charni-road",
+          "stationName": "Charni Road",
+          "sampleCount": 248,
+          "meanDelayMinutes": 2.23,
+          "medianDelayMinutes": 2.7,
+          "p90DelayMinutes": 3.8,
+          "maxDelayMinutes": 3.8
+        },
+        {
+          "stationId": "st-grant-road",
+          "stationName": "Grant Road",
+          "sampleCount": 248,
+          "meanDelayMinutes": 2.62,
+          "medianDelayMinutes": 2.9,
+          "p90DelayMinutes": 4.5,
+          "maxDelayMinutes": 4.5
+        },
+        {
+          "stationId": "st-mumbai-central",
+          "stationName": "Mumbai Central",
+          "sampleCount": 248,
+          "meanDelayMinutes": 3.26,
+          "medianDelayMinutes": 3.2,
+          "p90DelayMinutes": 5.7,
+          "maxDelayMinutes": 5.7
+        },
+        {
+          "stationId": "st-mahalaxmi",
+          "stationName": "Mahalaxmi",
+          "sampleCount": 248,
+          "meanDelayMinutes": 4.3,
+          "medianDelayMinutes": 4.25,
+          "p90DelayMinutes": 7.8,
+          "maxDelayMinutes": 7.8
+        },
+        {
+          "stationId": "st-lower-parel",
+          "stationName": "Lower Parel",
+          "sampleCount": 248,
+          "meanDelayMinutes": 6.06,
+          "medianDelayMinutes": 6.0,
+          "p90DelayMinutes": 11.3,
+          "maxDelayMinutes": 11.3
+        },
+        {
+          "stationId": "st-prabhadevi",
+          "stationName": "Prabhadevi",
+          "sampleCount": 248,
+          "meanDelayMinutes": 8.31,
+          "medianDelayMinutes": 8.25,
+          "p90DelayMinutes": 15.8,
+          "maxDelayMinutes": 15.8
+        },
+        {
+          "stationId": "st-dadar",
+          "stationName": "Dadar",
+          "sampleCount": 248,
+          "meanDelayMinutes": 16.96,
+          "medianDelayMinutes": 18.1,
+          "p90DelayMinutes": 18.1,
+          "maxDelayMinutes": 18.1
+        },
+        {
+          "stationId": "st-matunga-road",
+          "stationName": "Matunga Road",
+          "sampleCount": 248,
+          "meanDelayMinutes": 8.31,
+          "medianDelayMinutes": 8.25,
+          "p90DelayMinutes": 15.8,
+          "maxDelayMinutes": 15.8
+        },
+        {
+          "stationId": "st-mahim-junction",
+          "stationName": "Mahim Junction",
+          "sampleCount": 248,
+          "meanDelayMinutes": 6.06,
+          "medianDelayMinutes": 6.0,
+          "p90DelayMinutes": 11.3,
+          "maxDelayMinutes": 11.3
+        },
+        {
+          "stationId": "st-bandra",
+          "stationName": "Bandra",
+          "sampleCount": 248,
+          "meanDelayMinutes": 4.3,
+          "medianDelayMinutes": 4.25,
+          "p90DelayMinutes": 7.8,
+          "maxDelayMinutes": 7.8
+        },
+        {
+          "stationId": "st-khar-road",
+          "stationName": "Khar Road",
+          "sampleCount": 248,
+          "meanDelayMinutes": 3.23,
+          "medianDelayMinutes": 3.15,
+          "p90DelayMinutes": 5.7,
+          "maxDelayMinutes": 5.7
+        },
+        {
+          "stationId": "st-santacruz",
+          "stationName": "Santacruz",
+          "sampleCount": 248,
+          "meanDelayMinutes": 2.57,
+          "medianDelayMinutes": 2.7,
+          "p90DelayMinutes": 4.5,
+          "maxDelayMinutes": 4.5
+        },
+        {
+          "stationId": "st-vile-parle",
+          "stationName": "Vile Parle",
+          "sampleCount": 248,
+          "meanDelayMinutes": 1.99,
+          "medianDelayMinutes": 2.0,
+          "p90DelayMinutes": 3.8,
+          "maxDelayMinutes": 3.8
+        },
+        {
+          "stationId": "st-andheri",
+          "stationName": "Andheri",
+          "sampleCount": 124,
+          "meanDelayMinutes": 2.25,
+          "medianDelayMinutes": 2.25,
+          "p90DelayMinutes": 3.4,
+          "maxDelayMinutes": 3.4
+        },
+        {
+          "stationId": "st-churchgate",
+          "stationName": "Churchgate",
+          "sampleCount": 124,
+          "meanDelayMinutes": 2.06,
+          "medianDelayMinutes": 2.05,
+          "p90DelayMinutes": 3.2,
+          "maxDelayMinutes": 3.2
+        }
+      ]
+    }
+  ],
+  "comparison": {
+    "baselineId": "baseline",
+    "deltas": [
+      {
+        "scenarioId": "baseline",
+        "label": "No incident",
+        "meanDelayDeltaMinutes": 0.0,
+        "p90DeltaMinutes": 0.0,
+        "lateArrivalsDelta": 0,
+        "excessMinutesDelta": 0.0
+      },
+      {
+        "scenarioId": "minor-incident",
+        "label": "5-minute incident",
+        "meanDelayDeltaMinutes": 1.05,
+        "p90DeltaMinutes": 2.8,
+        "lateArrivalsDelta": 820,
+        "excessMinutesDelta": 3919.3
+      },
+      {
+        "scenarioId": "major-incident",
+        "label": "15-minute incident",
+        "meanDelayDeltaMinutes": 3.09,
+        "p90DeltaMinutes": 12.7,
+        "lateArrivalsDelta": 940,
+        "excessMinutesDelta": 11506.9
+      }
+    ]
+  },
+  "limitations": [
+    "Scenario delays are generated from documented assumptions, not observed on any railway.",
+    "The synthetic timetable repeats one generated service day; it is not a real timetable.",
+    "The incident station and decay rules are illustrative, not calibrated to Mumbai operations.",
+    "Results show how the assumptions propagate; they are not forecasts or real performance.",
+    "The comparison is not suitable for operational, safety, or passenger-information use."
+  ],
+  "notice": "Simulation only. This what-if comparison replays a synthetic timetable under documented assumptions; it is not an observed delay record and does not describe Mumbai railway performance."
+}

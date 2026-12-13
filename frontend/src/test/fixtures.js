@@ -173,6 +173,145 @@ export const delays = {
     'No validated actual-running observations are configured. Delay statistics are withheld rather than estimated from scheduled times.',
 };
 
+export const scenarios = {
+  available: true,
+  schemaVersion: '1.0.0',
+  generatorVersion: '1.0.0',
+  reportId: 'sim-what-if-andheri-v1',
+  generatedAt: '2026-12-14T00:00:00+05:30',
+  releaseId: 'synthetic-wr-andheri-v1-2026-12-14',
+  routeId: 'wr-churchgate-andheri',
+  dataType: 'synthetic_scenario',
+  dataTypeLabel: 'Synthetic corridor scenario (not observed)',
+  isSynthetic: true,
+  isSimulation: true,
+  notice:
+    'Simulation only. This what-if comparison replays a synthetic timetable under documented assumptions; it is not an observed delay record.',
+  incidentStation: { stationId: 'st-dadar', stationName: 'Dadar' },
+  parameters: {
+    baseDelayMinutes: 0.5,
+    peakExtraMinutes: 1.5,
+    carryoverRatio: 0.35,
+    maximumDelayMinutes: 60,
+    lateThresholdMinutes: 1,
+  },
+  assumptions: [
+    'Each arrival inherits a fraction of the previous arrival delay.',
+    'An incident starts at the reference station and decays by a fixed ratio per stop.',
+  ],
+  scenarios: [
+    {
+      scenarioId: 'baseline',
+      label: 'No incident',
+      description: 'No incident.',
+      incidentStationId: null,
+      incidentStationName: null,
+      incidentDelayMinutes: 0,
+      incidentDecayPerStation: 0,
+      summary: {
+        serviceCount: 248,
+        arrivalCount: 3720,
+        meanDelayMinutes: 1.85,
+        medianDelayMinutes: 1.6,
+        p90DelayMinutes: 3.4,
+        maxDelayMinutes: 6.2,
+        lateArrivals: 2100,
+        excessMinutes: 6882,
+      },
+      byStation: [
+        {
+          stationId: 'st-dadar',
+          stationName: 'Dadar',
+          sampleCount: 248,
+          meanDelayMinutes: 1.9,
+          medianDelayMinutes: 1.7,
+          p90DelayMinutes: 3.4,
+          maxDelayMinutes: 5.8,
+        },
+      ],
+    },
+    {
+      scenarioId: 'minor-incident',
+      label: '5-minute incident',
+      description: 'A 5-minute incident at Dadar.',
+      incidentStationId: 'st-dadar',
+      incidentStationName: 'Dadar',
+      incidentDelayMinutes: 5,
+      incidentDecayPerStation: 0.5,
+      summary: {
+        serviceCount: 248,
+        arrivalCount: 3720,
+        meanDelayMinutes: 2.7,
+        medianDelayMinutes: 2.2,
+        p90DelayMinutes: 5.6,
+        maxDelayMinutes: 12.1,
+        lateArrivals: 2600,
+        excessMinutes: 10044,
+      },
+      byStation: [
+        {
+          stationId: 'st-dadar',
+          stationName: 'Dadar',
+          sampleCount: 248,
+          meanDelayMinutes: 3.4,
+          medianDelayMinutes: 3,
+          p90DelayMinutes: 6.2,
+          maxDelayMinutes: 11.4,
+        },
+      ],
+    },
+    {
+      scenarioId: 'major-incident',
+      label: '15-minute incident',
+      description: 'A 15-minute incident at Dadar.',
+      incidentStationId: 'st-dadar',
+      incidentStationName: 'Dadar',
+      incidentDelayMinutes: 15,
+      incidentDecayPerStation: 0.5,
+      summary: {
+        serviceCount: 248,
+        arrivalCount: 3720,
+        meanDelayMinutes: 4.94,
+        medianDelayMinutes: 4.2,
+        p90DelayMinutes: 10.1,
+        maxDelayMinutes: 24.5,
+        lateArrivals: 3400,
+        excessMinutes: 18377,
+      },
+      byStation: [
+        {
+          stationId: 'st-dadar',
+          stationName: 'Dadar',
+          sampleCount: 248,
+          meanDelayMinutes: 7.1,
+          medianDelayMinutes: 6.4,
+          p90DelayMinutes: 12.8,
+          maxDelayMinutes: 23.9,
+        },
+      ],
+    },
+  ],
+  comparison: {
+    baselineId: 'baseline',
+    deltas: [
+      { scenarioId: 'baseline', label: 'No incident', meanDelayDeltaMinutes: 0, p90DeltaMinutes: 0, lateArrivalsDelta: 0, excessMinutesDelta: 0 },
+      { scenarioId: 'minor-incident', label: '5-minute incident', meanDelayDeltaMinutes: 0.85, p90DeltaMinutes: 2.2, lateArrivalsDelta: 500, excessMinutesDelta: 3162 },
+      { scenarioId: 'major-incident', label: '15-minute incident', meanDelayDeltaMinutes: 3.09, p90DeltaMinutes: 6.7, lateArrivalsDelta: 1300, excessMinutesDelta: 11495 },
+    ],
+  },
+  limitations: ['Scenario delays are generated from documented assumptions, not observed.'],
+};
+
+export const scenariosUnavailable = {
+  available: false,
+  dataType: 'synthetic_scenario',
+  isSynthetic: false,
+  isSimulation: false,
+  routeId: 'wr-churchgate-andheri',
+  reason:
+    'Corridor scenarios are generated only for the labelled synthetic release; this release has no scenario data.',
+};
+
 export const mlHealth = {
   reachable: true,
   health: { status: 'ok', service: 'yatriq-ml-service' },
@@ -263,6 +402,16 @@ export const observedDelays = {
     down: { sampleCount: 900, meanDelay: 3.1, medianDelay: 2, p90Delay: 7 },
     up: { sampleCount: 738, meanDelay: 2.9, medianDelay: 2, p90Delay: 7 },
   },
+  coverage: {
+    observedEvents: 1638,
+    comparableScheduledEvents: 9152,
+    percent: 17.9,
+  },
+  byHour: [
+    { hour: '04', sampleCount: 120, meanDelay: 2.4, medianDelay: 2, p90Delay: 6 },
+    { hour: '09', sampleCount: 240, meanDelay: 3.8, medianDelay: 3, p90Delay: 9 },
+    { hour: '18', sampleCount: 210, meanDelay: 4.1, medianDelay: 3, p90Delay: 10 },
+  ],
   byStation: [
     {
       stationId: 'st-bandra',
@@ -395,6 +544,7 @@ export function installFetchMock({ failures = {}, simulationAvailable = true } =
     '/api/v1/services': services,
     '/api/v1/analytics/schedule': schedule,
     '/api/v1/analytics/delays': delays,
+    '/api/v1/analytics/scenarios': scenarios,
     '/api/v1/ml/health': health,
   };
 
@@ -473,6 +623,7 @@ export function installScheduledFetchMock() {
       reason:
         'No validated actual-running observations are configured. Delay statistics are withheld.',
     },
+    '/api/v1/analytics/scenarios': scenariosUnavailable,
     '/api/v1/ml/health': mlHealth,
   };
 
@@ -531,6 +682,7 @@ export function installObservedFetchMock({ observedAvailable = true } = {}) {
       observedEventCount: 1638,
     },
     '/api/v1/analytics/delays': observedDelays,
+    '/api/v1/analytics/scenarios': scenariosUnavailable,
     '/api/v1/ml/health': health,
   };
 

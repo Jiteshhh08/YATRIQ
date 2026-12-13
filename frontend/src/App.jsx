@@ -8,6 +8,7 @@ import { DepartureChart } from './components/DepartureChart.jsx';
 import { Filters } from './components/Filters.jsx';
 import { MethodologyPanel } from './components/MethodologyPanel.jsx';
 import { PredictionPanel } from './components/PredictionPanel.jsx';
+import { ScenarioPanel } from './components/ScenarioPanel.jsx';
 import { ServiceDetail } from './components/ServiceDetail.jsx';
 import { ServicesTable } from './components/ServicesTable.jsx';
 import { StationStrip } from './components/StationStrip.jsx';
@@ -20,6 +21,7 @@ const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'timetable', label: 'Timetable' },
   { id: 'analytics', label: 'Analytics' },
+  { id: 'whatif', label: 'What-if' },
   { id: 'prediction', label: 'Prediction' },
   { id: 'method', label: 'Method' },
 ];
@@ -241,6 +243,10 @@ export function App() {
     routeId ? `/api/v1/analytics/delays${queryString({ routeId })}` : null,
     { enabled: activeTab === 'analytics' },
   );
+  const scenarios = useApi(
+    routeId ? `/api/v1/analytics/scenarios${queryString({ routeId })}` : null,
+    { enabled: activeTab === 'whatif' },
+  );
   const mlHealth = useApi('/api/v1/ml/health', { enabled: activeTab === 'prediction' });
 
   if (meta.loading && !meta.data) {
@@ -328,6 +334,14 @@ export function App() {
           ) : null}
 
           {activeTab === 'analytics' ? <DelayPanel delays={delays} /> : null}
+
+          {activeTab === 'whatif' ? (
+            <ScenarioPanel
+              scenarios={scenarios}
+              meta={meta.data}
+              routeName={activeRoute?.name}
+            />
+          ) : null}
 
           {activeTab === 'prediction' ? (
             <PredictionPanel

@@ -1,4 +1,5 @@
-import { formatCount, formatMinutes } from '../format.js';
+import { formatCount, formatMinutes, formatPercent } from '../format.js';
+import { DelayByHourChart } from './DelayByHourChart.jsx';
 import { ErrorState, LoadingBlock, StatusBadge } from './ui.jsx';
 
 function Metric({ label, value }) {
@@ -54,6 +55,8 @@ export function DelayPanel({ delays }) {
   }
 
   const stationRows = (data.byStation || []).filter((station) => station.sampleCount > 0);
+  const coverage = data.coverage || {};
+  const byDirection = data.byDirection || {};
 
   return (
     <section className="panel" aria-labelledby="delay-heading">
@@ -79,25 +82,37 @@ export function DelayPanel({ delays }) {
         <Metric label="Median delay" value={formatMinutes(data.metrics.medianDelay)} />
         <Metric label="90th percentile delay" value={formatMinutes(data.metrics.p90Delay)} />
         <Metric label="Sample count" value={formatCount(data.sampleCount)} />
+        <Metric label="Coverage" value={formatPercent(coverage.percent)} />
       </dl>
 
-      {data.byDirection ? (
-        <dl className="metric-grid">
-          <Metric
-            label="Down median"
-            value={formatMinutes(data.byDirection.down?.medianDelay)}
-          />
-          <Metric
-            label="Up median"
-            value={formatMinutes(data.byDirection.up?.medianDelay)}
-          />
-          <Metric
-            label="Down samples"
-            value={formatCount(data.byDirection.down?.sampleCount)}
-          />
-          <Metric label="Up samples" value={formatCount(data.byDirection.up?.sampleCount)} />
-        </dl>
-      ) : null}
+      <p className="panel__footnote">
+        {formatCount(coverage.observedEvents)} of{' '}
+        {formatCount(coverage.comparableScheduledEvents)} comparable scheduled arrivals carry an
+        observed report. Unreported stops are not counted as on time.
+      </p>
+
+      <div className="split">
+        <DelayByHourChart series={data.byHour} />
+
+        <div className="panel">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">Direction comparison</p>
+              <h3>Median observed delay</h3>
+            </div>
+          </div>
+          <dl className="metric-grid">
+            <Metric label="Down median" value={formatMinutes(byDirection.down?.medianDelay)} />
+            <Metric label="Up median" value={formatMinutes(byDirection.up?.medianDelay)} />
+            <Metric label="Down samples" value={formatCount(byDirection.down?.sampleCount)} />
+            <Metric label="Up samples" value={formatCount(byDirection.up?.sampleCount)} />
+          </dl>
+          <p className="panel__footnote">
+            Down and up directions are compared on the same release and period. Unequal sample
+            counts make the comparison approximate.
+          </p>
+        </div>
+      </div>
 
       {stationRows.length > 0 ? (
         <div className="table-scroll">

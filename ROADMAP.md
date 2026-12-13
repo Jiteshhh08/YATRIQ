@@ -18,17 +18,24 @@ See [`PHASE_0_AUDIT.md`](PHASE_0_AUDIT.md). This decision does not mean
 that no such data exists; it means none has been verified for this
 project.
 
--   [ ] Select one initial corridor based on dataset coverage.
+-   [x] Select one initial corridor based on dataset coverage.
 -   [x] Inspect candidate dataset sources and terms.
 -   [x] Confirm whether any source contains actual arrival/departure
     observations.
 -   [x] Record data provenance, licence, time coverage, and geography.
--   [ ] Build a data-quality report.
+-   [x] Build a data-quality report.
 -   [x] Decide whether supervised delay prediction is feasible.
 
 **Exit condition:** documented evidence that the dataset supports the
 intended target, or a documented decision to limit the project to
 descriptive/simulation work.
+
+**Progress note:** the working corridor is Churchgate–Andheri (16 stations) for
+the synthetic fixture and the local third-party observed holdout. A real
+scheduled Churchgate–Virar release (29 stations) can be built locally. The
+quality report is emitted by `pipeline/build_release.py` and committed for the
+synthetic release. No official observed source has passed the record-level gate,
+so official prediction remains blocked.
 
 ## Phase 1 --- Data foundation
 
@@ -58,10 +65,10 @@ file-mode only.
 ## Phase 2 --- Analytics baseline
 
 -   [x] Calculate schedule and observed-delay summaries.
--   [ ] Visualise delay distributions by station, direction, and time.
--   [ ] Implement baseline predictors where valid labels exist.
+-   [x] Visualise delay distributions by station, direction, and time.
+-   [x] Implement baseline predictors where valid labels exist.
 -   [ ] Create chronological train/validation/test splits.
--   [ ] Document baseline metrics.
+-   [x] Document baseline metrics.
 
 **Exit condition:** baseline results on a held-out period.
 
@@ -70,9 +77,13 @@ departures by hour) are calculated by the API. Observed-delay summaries are
 implemented for observed releases: the local third-party holdout populates
 per-direction and per-station delay statistics, with coverage and small-sample
 caveats. The committed synthetic release has no observed events, so its delay
-endpoint stays explicitly empty. Chronological train/validation/test splits and
-documented baselines are implemented only for the local third-party observed
-path and the simulation; they do not satisfy the official field-validation gate.
+endpoint stays explicitly empty. Chronological train and holdout splits and
+documented baselines are implemented for the local third-party observed path and
+the simulation; they do not satisfy the official field-validation gate. A
+separate three-way validation split is not implemented because neither model
+tunes hyperparameters on it; the split checkbox therefore stays open. The
+dashboard now renders median delay by scheduled hour, direction comparison,
+station coverage, and the station table from the observed-release endpoint.
 
 ## Phase 3 --- First ML model
 
@@ -125,7 +136,7 @@ not started.
 
 -   [x] Build React application shell.
 -   [x] Add corridor/station views.
--   [ ] Add historical analytics dashboard.
+-   [x] Add historical analytics dashboard.
 -   [x] Connect frontend to Express API.
 -   [ ] Add prediction display only after validation.
 -   [x] Label all data as scheduled, observed, or predicted.
@@ -141,29 +152,51 @@ separate Prediction panel exposes the simulation-only demo for the synthetic
 release, with prominent warnings and holdout metrics labelled as simulation
 results. For a local third-party observed holdout it renders observed delay
 statistics and a retrospective `observed_historical` estimate with holdout
-metrics and a not-live warning. Official observed data and an official
-prediction display remain blocked until field-validated labels and an evaluated
-official model exist.
+metrics and a not-live warning. The Analytics tab is a historical dashboard
+(mean/median/P90, coverage, by-direction, by-hour chart, by-station table), and
+the What-if tab renders the synthetic scenario report. Official observed data and
+an official prediction display remain blocked until field-validated labels and an
+evaluated official model exist; the prediction-display checkbox stays open for
+that reason.
 
 ## Phase 5 --- Advanced analysis
 
--   [ ] Explore delay propagation with suitable data.
--   [ ] Add recurring congestion-pattern analysis.
--   [ ] Build a transparent corridor simulation.
--   [ ] Add what-if comparisons under documented assumptions.
+-   [x] Explore delay propagation with suitable data.
+-   [x] Add recurring congestion-pattern analysis.
+-   [x] Build a transparent corridor simulation.
+-   [x] Add what-if comparisons under documented assumptions.
 -   [ ] Validate assumptions with credible railway domain expertise if
     possible.
 
 **Exit condition:** simulation outputs are reproducible and assumptions
 are visible.
 
+**Progress note:** `pipeline/analyse_observed.py` measures adjacent-stop delay
+persistence and time-of-day/weekday patterns on a local third-party observed
+release (descriptive only; output Git-ignored). On the local holdout it found 789
+adjacent reported pairs, a 0.776 previous/current delay correlation, and 82.89%
+persistence within one minute. `pipeline/scenarios.py` builds a deterministic
+baseline / 5-minute / 15-minute incident comparison for the synthetic release,
+and the dashboard renders it. Assumptions are visible but have **not** been
+reviewed by railway domain experts, so the last checkbox stays open.
+
 ## Phase 6 --- Broader coverage and deployment
 
 -   [ ] Add another corridor only after data validation.
--   [ ] Add monitoring and model-drift checks.
--   [ ] Containerise services.
+-   [x] Add monitoring and model-drift checks.
+-   [x] Containerise services.
 -   [ ] Deploy a non-safety-critical research prototype.
--   [ ] Review privacy, licensing, and security before public release.
+-   [x] Review privacy, licensing, and security before public release.
+
+**Progress note:** `pipeline/monitor_drift.py` is an offline PSI check for
+reference/current observed delay distributions; it is not a live monitor and has
+no current feed. The services have Dockerfiles and a Compose stack with health
+checks. No public deployment was performed: the repository has no TLS,
+authentication, CI, or root licence, so the deployment checkbox stays open. The
+privacy/licence/security review is complete in
+[`SECURITY_REVIEW.md`](SECURITY_REVIEW.md); it records the unresolved repository
+licence and the restricted datasets. A second corridor remains gated on data
+validation.
 
 ## Suggested three-person division
 

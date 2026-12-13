@@ -1,5 +1,8 @@
 services:
   db:
+    # Opt-in: the default API path serves a file release. Start with
+    # `docker compose up -d db` only when exercising the PostgreSQL path.
+    profiles: ["db"]
     image: postgres:16-alpine
     container_name: yatriq-db
     environment:
@@ -16,6 +19,47 @@ services:
       retries: 10
     volumes:
       - yatriq-db-data:/var/lib/postgresql/data
+
+  ml:
+    build:
+      context: .
+      dockerfile: ml-service/Dockerfile
+    container_name: yatriq-ml
+    restart: unless-stopped
+    environment:
+      YATRIQ_DATA_RELEASE: /app/data/processed/timetable_release.json
+    ports:
+      - "8000:8000"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: yatriq-api
+    restart: unless-stopped
+    environment:
+      PORT: 3001
+      DATA_SOURCE: file
+      DATA_RELEASE_PATH: /app/data/processed/timetable_release.json
+      SCENARIO_REPORT_PATH: /app/data/processed/scenario_report.json
+      ML_SERVICE_URL: http://ml:8000
+    ports:
+      - "3001:3001"
+    depends_on:
+      ml:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: yatriq-frontend
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
 
 volumes:
   yatriq-db-data:
