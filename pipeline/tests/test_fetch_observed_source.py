@@ -1,10 +1,21 @@
 from __future__ import annotations
 
 from pipeline.fetch_observed_source import (
+    EXPECTED_HEADER_PREFIX,
+    MIN_VALID_BYTES,
     SELECTED_TRAIN_NUMBERS,
+    _looks_like_source_file,
     source_url,
     target_path,
 )
+
+def test_source_file_below_one_megabyte_is_not_considered_complete(tmp_path):
+    path = tmp_path / "90011.csv"
+    header = f"{EXPECTED_HEADER_PREFIX}\n".encode()
+    path.write_bytes(header + b"x" * (500_000 - len(header)))
+
+    assert path.stat().st_size < MIN_VALID_BYTES
+    assert not _looks_like_source_file(path)
 
 
 def test_selected_sample_is_stable_and_numeric():
