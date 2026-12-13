@@ -139,6 +139,13 @@ GPL-3.0 and redistribution is not being relied on.
 local holdout (1,638 labels), MAE is 2.559 minutes versus 2.617 for the
 station/peak baseline and 2.987 for zero delay. The improvement is only 2.22%.
 
+To reproduce it, first fetch the local-only source sample, then follow the build
+and training steps in [`OBSERVED_MODEL.md`](OBSERVED_MODEL.md):
+
+```powershell
+ml-service\.venv\Scripts\python.exe -m pipeline.fetch_observed_source
+```
+
 The ML service and Express API expose this path only when the active release is
 the matching observed holdout with `predictionAvailable: true`. Responses are
 marked `mode: observed_historical`, `isSimulation: false`, and carry a
@@ -210,8 +217,9 @@ Add `--timetable data/processed/timetable_release.json` to resolve
 design. Observation files are Git-ignored until their terms are documented.
 
 A third-party observed holdout can be built locally with
-`pipeline.build_observed_release` for retrospective evaluation. It is not
-official, not live, and not committed. See [`OBSERVED_MODEL.md`](OBSERVED_MODEL.md).
+`pipeline.fetch_observed_source` and `pipeline.build_observed_release` for
+retrospective evaluation. It is not official, not live, and not committed. See
+[`OBSERVED_MODEL.md`](OBSERVED_MODEL.md).
 
 ## Checks
 

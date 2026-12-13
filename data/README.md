@@ -142,7 +142,8 @@ Known limitations:   Not official and not live; blanks are absence of evidence,
                      not on-time running; coverage is partial (19.09% of holdout
                      corridor arrivals) and strongly station-skewed; source
                      publishes no exact harvest timestamp.
-Transformation:      pipeline/build_observed_release.py (builder:
+Transformation:      pipeline/fetch_observed_source.py (download);
+                     pipeline/build_observed_release.py (builder:
                      pipeline/observed.py); training:
                      ml-service/app/train_observed.py
 Checksum / version:  release IDs and quality report are recorded locally
@@ -209,6 +210,20 @@ This writes `processed/wr_timetable_release.json`,
 The parse report lists every excluded train column with its reason and every
 validation warning, so exclusions can be reviewed rather than hidden. The
 release is not written if validation fails.
+
+To reproduce the local third-party observed bundle:
+
+```sh
+python -m pipeline.fetch_observed_source
+python -m pipeline.build_observed_release --help
+```
+
+The first command downloads the documented 100-train sample into
+`raw/whereismytrain/trains/` (Git-ignored) and is safe to re-run; it skips
+already-complete files and does not write a file on failure. The second command
+and the training CLI are documented step by step in
+[`../OBSERVED_MODEL.md`](../OBSERVED_MODEL.md). Neither the raw data nor the
+derived observed releases are committed.
 
 ## Adding a real timetable
 
